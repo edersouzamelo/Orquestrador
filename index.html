@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orquestrador | Fila de trabalho</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:0 5%;font:15px system-ui;color:#152f30;background:#f5f6f1}header,section,article,nav,button{display:flex;align-items:center;gap:16px}header{padding:25px 0;border-bottom:1px solid #ccd5ce;font-size:20px;letter-spacing:-.6px}header span,article span{margin-left:auto}small,span,footer{font-size:13px;color:#516965;letter-spacing:0}h1{font:normal clamp(38px,6vw,64px) Georgia;letter-spacing:-2px;margin:44px 0 8px}p{margin:0 0 28px;color:#516965}section{background:#143c39;padding:26px 4%;border-radius:18px;color:white}section div{flex:1;font-size:13px;color:#c3ddd1}strong{display:block;font:38px Georgia;color:#d1f690;margin-top:6px}nav{margin:32px 0 15px;gap:6px;flex-wrap:wrap}button{cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid #ced7d1;border-radius:24px;padding:8px 16px}button[aria-pressed=true]{background:#143c39;color:white}article{padding:19px 10px;border-bottom:1px solid #d5dcd6}article small{display:block;margin-top:5px}article span{border-radius:20px;padding:6px 12px;background:#dcecd0;color:#305129}article span.wait{background:#f6e8cc;color:#774b0a}footer{padding:24px 0 44px}svg{width:32px}@media(max-width:540px){article{gap:8px;font-size:14px}article span{font-size:11px;padding:6px}section{gap:8px}button{font-size:13px;padding:8px 11px}header{gap:8px;font-size:17px}}
+</style>
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#143c39"/><path stroke="#d1f690" stroke-width="2.6" stroke-linecap="round" d="M8 14v6m5-11v15m6-17v15m5-10v6"/></svg><b>Orquestrador</b><span>v0.2 · Demonstração</span></header>
+<main><h1>Fila de trabalho</h1><p>Dados fictícios. Explore as regras de seleção sem executar tarefas.</p>
+<section aria-label="Visão geral"><div>Na fila<strong></strong></div><div>Elegíveis<strong></strong></div><div>Em espera<strong></strong></div></section>
+<nav aria-label="Filtrar tarefas"><button>Todas</button><button>Elegíveis</button><button>Em espera</button></nav>
+<div id="fila" aria-live="polite"></div></main>
+<footer>Prévia local · Linear desconectado · Execução desativada</footer>
+<script>
+const tarefas=[
+ ['Revisar guia de instalação','Documentação',true,true,0],
+ ['Comparar formatos de exportação','Pesquisa',true,true,0],
+ ['Validar telas do protótipo','Interface',false,true,0],
+ ['Preparar relatório do piloto','Documentação',true,true,1],
+ ['Atualizar estrutura do banco','Infraestrutura',true,false,0]
+];
+function motivo([,,autonoma,baixo,pendentes]){
+ if(pendentes)return 'Dependência pendente';
+ if(!autonoma)return 'Validação humana';
+ if(!baixo)return 'Revisar risco';
+ return '';
+}
+const total=tarefas.length, livres=tarefas.filter(t=>!motivo(t)).length;
+document.querySelectorAll('strong').forEach((e,i)=>e.textContent=[total,livres,total-livres][i]);
+const botoes=document.querySelectorAll('button');
+function mostrar(filtro){
+ botoes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===filtro)));
+ const fila=document.getElementById('fila');
+ fila.replaceChildren();
+ tarefas.forEach((t,i)=>{
+  const espera=motivo(t);
+  if(filtro && filtro!==(espera?2:1))return;
+  const linha=document.createElement('article');
+  const info=document.createElement('div'),detalhe=document.createElement('small'),estado=document.createElement('span');
+  info.textContent=t[0];detalhe.textContent='DEMO-0'+(i+1)+' · '+t[1];info.append(detalhe);
+  estado.textContent=espera||'Elegível';if(espera)estado.className='wait';
+  linha.append(info,estado);fila.append(linha);
+ });
+}
+botoes.forEach((b,i)=>b.onclick=()=>mostrar(i));mostrar(0);
+</script></html>
