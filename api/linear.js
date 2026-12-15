@@ -9,7 +9,7 @@ module.exports=async(req,res)=>{
  if(!/^Bearer [\w.-]+$/.test(Authorization||''))return res.status(401).end();
  let etapa='auth';const report=etapa=>rpc('orq_status',{etapa}).catch(()=>{});async function rpc(name,body={}){
  const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey,Authorization,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
- if(!r.ok){console.warn('RPC',name,r.status);throw Error();}
+ if(!r.ok){const err=await r.json().catch(()=>({}));etapa+=' '+r.status+' '+String(err.code||'').slice(0,10)+' '+(['conflict','invalid','invalid issue'].includes(err.message)?err.message:'');console.warn('RPC',name,r.status);throw Error();}
  return r.json()
  }
  try{
@@ -26,7 +26,7 @@ module.exports=async(req,res)=>{
  after=pageInfo.hasNextPage?pageInfo.endCursor:null;
  }while(after);
  etapa='validar '+items.length;if(!items.length||new Set(items.map(t=>t.id)).size!==items.length)throw Error();
- etapa='importar';await rpc('orq_importar',{itens:items,anterior:at});
+ etapa='importar '+items.length+' '+items.filter(t=>!/^EDE-[0-9]+$/.test(t.id)).length+' '+String(at).slice(0,27);await rpc('orq_importar',{itens:items,anterior:at});
  await report('ok '+items.length);return res.json({count:items.length});
  }catch(e){await report(etapa+' '+e.name);console.warn('Sync unavailable',e.name);return res.status(502).json({error:'sync'})}
 };
