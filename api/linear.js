@@ -9,7 +9,7 @@ module.exports=async(req,res)=>{
  if(!/^Bearer [\w.-]+$/.test(Authorization||''))return res.status(401).end();
  async function rpc(name,body={}){
  const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey,Authorization,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
- if(!r.ok)throw Error();
+ if(!r.ok){console.warn('RPC',name,r.status);throw Error();}
  return r.json()
  }
  try{
@@ -18,8 +18,8 @@ module.exports=async(req,res)=>{
  const {at}=await rpc('orquestrador_fila');
  const items=[];let after=null;
  do{
- const r=await fetch('https://api.linear.app/graphql',{method:'POST',headers:{Authorization:process.env.LINEAR_API_KEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),body:JSON.stringify({query:`query Queue($after:String){issues(first:100,after:$after,filter:{team:{id:{eq:"45b0de6b-5609-491e-bb5d-1f57935be573"}}}){nodes{identifier title dueDate priority project{name} state{name type} labels(first:50){nodes{name}}} pageInfo{hasNextPage endCursor}}}`,variables:{after}})});
- const j=await r.json();if(!r.ok||j.errors)throw Error();
+ const r=await fetch('https://api.linear.app/graphql',{method:'POST',headers:{Authorization:process.env.LINEAR_API_KEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),body:JSON.stringify({query:`query Queue($after:String){issues(first:100,after:$after,filter:{team:{id:{eq:"45b0de6b-5609-491e-bb5d-1f57935be573"}}}){nodes{identifier title dueDate priority project{name} state{name type} labels(first:8){nodes{name}}} pageInfo{hasNextPage endCursor}}}`,variables:{after}})});
+ const j=await r.json();if(!r.ok||j.errors?.length){console.warn('Linear query',r.status,String(j.errors?.[0]?.extensions?.code||'unknown').slice(0,40));throw Error();}
  const {nodes,pageInfo}=j.data.issues;
  for(const t of nodes)if(['started','unstarted','backlog','triage'].includes(t.state.type))items.push({id:t.identifier,title:t.title,dueDate:t.dueDate,priority:t.priority,status:t.state.name,project:t.project?.name||null,labels:t.labels.nodes.map(l=>l.name)});
  if(pageInfo.hasNextPage&&(!pageInfo.endCursor||pageInfo.endCursor===after))throw Error();
@@ -28,5 +28,5 @@ module.exports=async(req,res)=>{
  if(!items.length||new Set(items.map(t=>t.id)).size!==items.length)throw Error();
  await rpc('orq_importar',{itens:items,anterior:at});
  return res.json({count:items.length});
- }catch{return res.status(502).json({error:'sync'})}
+ }catch(e){console.warn('Sync unavailable',e.name);return res.status(502).json({error:'sync'})}
 };
