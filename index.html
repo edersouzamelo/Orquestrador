@@ -3,12 +3,12 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:0 5%;font:15px system-ui;color:#152f30;background:#f5f6f1}header,section,article,nav,button{display:flex;align-items:center;gap:16px}header{padding:25px 0;border-bottom:1px solid #ccd5ce;font-size:20px;letter-spacing:-.6px}header span,article span{margin-left:auto}small,span,footer{font-size:13px;color:#516965;letter-spacing:0}h1{font:normal clamp(38px,6vw,64px) Georgia;letter-spacing:-2px;margin:44px 0 8px}p{margin:0 0 28px;color:#516965}section{background:#143c39;padding:26px 4%;border-radius:18px;color:white}section div{flex:1;font-size:13px;color:#c3ddd1}strong{display:block;font:38px Georgia;color:#d1f690;margin-top:6px}nav{margin:32px 0 15px;gap:6px;flex-wrap:wrap}button{cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid #ced7d1;border-radius:24px;padding:8px 16px}button[aria-pressed=true]{background:#143c39;color:white}article{padding:19px 10px;border-bottom:1px solid #d5dcd6}article small{display:block;margin-top:5px}article span{border-radius:20px;padding:6px 12px;background:#dcecd0;color:#305129}article span.wait{background:#f6e8cc;color:#774b0a}footer{padding:24px 0 44px}svg{width:32px}@media(max-width:540px){article{gap:8px;font-size:14px}article span{font-size:11px;padding:6px}section{gap:8px}button{font-size:13px;padding:8px 11px}header{gap:8px;font-size:17px}}
 [hidden]{display:none!important}form{max-width:420px;margin:10vh auto}input{width:100%;padding:13px;margin:7px 0 18px;border:1px solid #879f95;border-radius:9px;font:inherit}form div{display:flex;gap:10px}form button:first-child{background:#143c39;color:white}#msg{line-height:1.55}</style>
-<header><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#143c39"/><path stroke="#d1f690" stroke-width="2.6" stroke-linecap="round" d="M8 14v6m5-11v15m6-17v15m5-10v6"/></svg><b>Orquestrador</b><span>v0.3 · Privado</span></header>
-<form><h1>Acesso restrito</h1><label>E-mail do proprietário<input type=email required autocomplete=username></label><label>Senha<input type=password required minlength=12 autocomplete=current-password></label><div><button>Entrar</button><button value="new">Primeiro acesso</button></div><p id="msg" role=status>No primeiro acesso, escolha uma senha de pelo menos 12 caracteres e confirme seu e-mail.</p></form><main hidden><button id="sair">Sair</button><h1>Fila de trabalho</h1><p>Dados fictícios. Explore as regras de seleção sem executar tarefas.</p>
-<section aria-label="Visão geral"><div>Na fila<strong></strong></div><div>Elegíveis<strong></strong></div><div>Em espera<strong></strong></div></section>
-<nav aria-label="Filtrar tarefas"><button>Todas</button><button>Elegíveis</button><button>Em espera</button></nav>
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#143c39"/><path stroke="#d1f690" stroke-width="2.6" stroke-linecap="round" d="M8 14v6m5-11v15m6-17v15m5-10v6"/></svg><b>Orquestrador</b><span>v0.4 · Privado</span></header>
+<form><h1>Acesso restrito</h1><label>E-mail do proprietário<input type=email required autocomplete=username></label><label>Senha<input type=password required minlength=12 autocomplete=current-password></label><div><button>Entrar</button><button value="new">Primeiro acesso</button></div><p id="msg" role=status>No primeiro acesso, escolha uma senha de pelo menos 12 caracteres e confirme seu e-mail.</p></form><main hidden><button id="sair">Sair</button><h1>Fila de trabalho</h1><p><span id="data"></span></p><input type="search" aria-label="Pesquisar" placeholder="Buscar por tarefa, projeto ou código"><select aria-label="Projeto" style="padding:10px;max-width:100%;border-radius:8px"></select>
+<section aria-label="Visão geral"><div>Na fila<strong></strong></div><div>Em curso<strong></strong></div><div>A iniciar<strong></strong></div></section>
+<nav aria-label="Filtrar tarefas"><button>Todas</button><button>Em curso</button><button>A iniciar</button></nav>
 <div id="fila" aria-live="polite"></div></main>
-<footer>Demonstração · Linear desconectado · Execução desativada</footer>
+<footer>Linear · Importação manual · Somente leitura · Execução desativada</footer>
 <script>
 const base='https://jhxdlzecuqxpkiodowdf.supabase.co';
 const apikey='sb_publishable_-LQkeKJ2ddS4UzybBc6Mwg__PHw4sqg';
@@ -20,7 +20,7 @@ async function post(path,data,jwt){
  return fetch(base+path,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(15000)});
 }
 function sair(){
- clearTimeout(timer);
+ clearTimeout(timer);tarefas=[];projeto.replaceChildren();busca.value="";mostrar(0);
  if(token)post('/auth/v1/logout?scope=local',{},token).catch(()=>{});
  token='';main.hidden=true;form.hidden=false;form.reset();msg.textContent='Sessão encerrada.';
 }
@@ -46,39 +46,43 @@ form.onsubmit=async e=>{
  if(!check.ok)throw Error();
  if(await check.json()!==true){sair();msg.textContent='Conta sem autorização para este painel.';return}
  timer=setTimeout(sair,Math.min(1800,session.expires_in||1800)*1000);
+ const atual=token;
+ const res=await post('/rest/v1/rpc/orquestrador_fila',{},atual);
+ if(!res.ok)throw Error();
+ const dados=await res.json();
+ if(!token||token!==atual)return;
+ tarefas=dados.items||[];
+ projeto.replaceChildren(new Option('Todos os projetos',''));
+ for(const p of [...new Set(tarefas.map(t=>t.project||'Sem projeto'))].sort())projeto.add(new Option(p,p));
+ document.querySelector('#data').textContent='Importação manual do Linear em '+new Date(dados.at).toLocaleString('pt-BR',{timeZone:'America/Campo_Grande'})+' (MS)';
+ mostrar(0);
  form.hidden=true;main.hidden=false;form.reset();
  }catch{sair();msg.textContent='Não foi possível verificar o acesso. Tente novamente.'}
  finally{buttons.forEach(b=>b.disabled=false)}
 };
-const tarefas=[
- ['Revisar guia de instalação','Documentação',true,true,0],
- ['Comparar formatos de exportação','Pesquisa',true,true,0],
- ['Validar telas do protótipo','Interface',false,true,0],
- ['Preparar relatório do piloto','Documentação',true,true,1],
- ['Atualizar estrutura do banco','Infraestrutura',true,false,0]
-];
-function motivo([,,autonoma,baixo,pendentes]){
- if(pendentes)return 'Dependência pendente';
- if(!autonoma)return 'Validação humana';
- if(!baixo)return 'Revisar risco';
- return '';
-}
-const total=tarefas.length, livres=tarefas.filter(t=>!motivo(t)).length;
-document.querySelectorAll('strong').forEach((e,i)=>e.textContent=[total,livres,total-livres][i]);
-const botoes=document.querySelectorAll('nav button');
-function mostrar(filtro){
- botoes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===filtro)));
+let tarefas=[],filtro=0;
+const projeto=document.querySelector('select'),busca=document.querySelector('input[type=search]'),botoes=document.querySelectorAll('nav button');
+const curso=t=>['In Progress','In Review'].includes(t.status);
+function mostrar(n){
+ filtro=n;
+ botoes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
  const fila=document.getElementById('fila');
  fila.replaceChildren();
- tarefas.forEach((t,i)=>{
-  const espera=motivo(t);
-  if(filtro && filtro!==(espera?2:1))return;
-  const linha=document.createElement('article');
-  const info=document.createElement('div'),detalhe=document.createElement('small'),estado=document.createElement('span');
-  info.textContent=t[0];detalhe.textContent='DEMO-0'+(i+1)+' · '+t[1];info.append(detalhe);
-  estado.textContent=espera||'Elegível';if(espera)estado.className='wait';
-  linha.append(info,estado);fila.append(linha);
- });
+ const lista=tarefas.filter(t=>(!projeto.value||projeto.value===(t.project||'Sem projeto'))&&[t.id,t.title,t.project].join(' ').toLowerCase().includes(busca.value.trim().toLowerCase()));
+ const qtd=lista.filter(curso).length;
+ document.querySelectorAll('section strong').forEach((e,i)=>e.textContent=[lista.length,qtd,lista.length-qtd][i]);
+ for(const t of lista){
+ if(n&&n!==(curso(t)?1:2))continue;
+ const linha=document.createElement('article'),info=document.createElement('div'),link=document.createElement('a'),det=document.createElement('small'),estado=document.createElement('span');
+ link.href='https://linear.app/edersouzamelo/issue/'+encodeURIComponent(t.id);
+ link.target='_blank';link.rel='noopener noreferrer';link.style.color='inherit';link.textContent=t.title;
+ det.textContent=[t.id,t.project||'Sem projeto',t.dueDate?t.dueDate.split('-').reverse().join('/'):'Sem prazo'].join(' · ');
+ estado.textContent=({'In Progress':'Em andamento','In Review':'Em revisão','Todo':'A fazer','Backlog':'Backlog'})[t.status]||t.status;
+ if(!curso(t))estado.className='wait';
+ info.append(link,det);linha.append(info,estado);fila.append(linha);
+ }
+ if(!fila.childElementCount)fila.textContent='Nenhuma tarefa neste filtro.';
 }
-botoes.forEach((b,i)=>b.onclick=()=>mostrar(i));mostrar(0);
+botoes.forEach((b,i)=>b.onclick=()=>mostrar(i));
+busca.oninput=projeto.onchange=()=>mostrar(filtro);
 </script></html>
