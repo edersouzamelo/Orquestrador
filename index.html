@@ -2,14 +2,54 @@
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orquestrador | Fila de trabalho</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:0 5%;font:15px system-ui;color:#152f30;background:#f5f6f1}header,section,article,nav,button{display:flex;align-items:center;gap:16px}header{padding:25px 0;border-bottom:1px solid #ccd5ce;font-size:20px;letter-spacing:-.6px}header span,article span{margin-left:auto}small,span,footer{font-size:13px;color:#516965;letter-spacing:0}h1{font:normal clamp(38px,6vw,64px) Georgia;letter-spacing:-2px;margin:44px 0 8px}p{margin:0 0 28px;color:#516965}section{background:#143c39;padding:26px 4%;border-radius:18px;color:white}section div{flex:1;font-size:13px;color:#c3ddd1}strong{display:block;font:38px Georgia;color:#d1f690;margin-top:6px}nav{margin:32px 0 15px;gap:6px;flex-wrap:wrap}button{cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid #ced7d1;border-radius:24px;padding:8px 16px}button[aria-pressed=true]{background:#143c39;color:white}article{padding:19px 10px;border-bottom:1px solid #d5dcd6}article small{display:block;margin-top:5px}article span{border-radius:20px;padding:6px 12px;background:#dcecd0;color:#305129}article span.wait{background:#f6e8cc;color:#774b0a}footer{padding:24px 0 44px}svg{width:32px}@media(max-width:540px){article{gap:8px;font-size:14px}article span{font-size:11px;padding:6px}section{gap:8px}button{font-size:13px;padding:8px 11px}header{gap:8px;font-size:17px}}
-</style>
-<header><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#143c39"/><path stroke="#d1f690" stroke-width="2.6" stroke-linecap="round" d="M8 14v6m5-11v15m6-17v15m5-10v6"/></svg><b>Orquestrador</b><span>v0.2 · Demonstração</span></header>
-<main><h1>Fila de trabalho</h1><p>Dados fictícios. Explore as regras de seleção sem executar tarefas.</p>
+[hidden]{display:none!important}form{max-width:420px;margin:10vh auto}input{width:100%;padding:13px;margin:7px 0 18px;border:1px solid #879f95;border-radius:9px;font:inherit}form div{display:flex;gap:10px}form button:first-child{background:#143c39;color:white}#msg{line-height:1.55}</style>
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#143c39"/><path stroke="#d1f690" stroke-width="2.6" stroke-linecap="round" d="M8 14v6m5-11v15m6-17v15m5-10v6"/></svg><b>Orquestrador</b><span>v0.3 · Privado</span></header>
+<form><h1>Acesso restrito</h1><label>E-mail do proprietário<input type=email required autocomplete=username></label><label>Senha<input type=password required minlength=12 autocomplete=current-password></label><div><button>Entrar</button><button value="new">Primeiro acesso</button></div><p id="msg" role=status>No primeiro acesso, escolha uma senha de pelo menos 12 caracteres e confirme seu e-mail.</p></form><main hidden><button id="sair">Sair</button><h1>Fila de trabalho</h1><p>Dados fictícios. Explore as regras de seleção sem executar tarefas.</p>
 <section aria-label="Visão geral"><div>Na fila<strong></strong></div><div>Elegíveis<strong></strong></div><div>Em espera<strong></strong></div></section>
 <nav aria-label="Filtrar tarefas"><button>Todas</button><button>Elegíveis</button><button>Em espera</button></nav>
 <div id="fila" aria-live="polite"></div></main>
-<footer>Prévia local · Linear desconectado · Execução desativada</footer>
+<footer>Demonstração · Linear desconectado · Execução desativada</footer>
 <script>
+const base='https://jhxdlzecuqxpkiodowdf.supabase.co';
+const apikey='sb_publishable_-LQkeKJ2ddS4UzybBc6Mwg__PHw4sqg';
+const form=document.querySelector('form'),main=document.querySelector('main'),msg=document.querySelector('#msg');
+let token='',timer;
+async function post(path,data,jwt){
+ const headers={apikey,'Content-Type':'application/json'};
+ if(jwt)headers.Authorization='Bearer '+jwt;
+ return fetch(base+path,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(15000)});
+}
+function sair(){
+ clearTimeout(timer);
+ if(token)post('/auth/v1/logout?scope=local',{},token).catch(()=>{});
+ token='';main.hidden=true;form.hidden=false;form.reset();msg.textContent='Sessão encerrada.';
+}
+document.querySelector('#sair').onclick=sair;
+window.addEventListener('pagehide',sair);
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const novo=e.submitter?.value==='new';
+ const [email,senha]=form.querySelectorAll('input');
+ const data={email:email.value.trim(),password:senha.value};
+ senha.value='';
+ const buttons=form.querySelectorAll('button');
+ buttons.forEach(b=>b.disabled=true);
+ msg.textContent='Verificando…';
+ try{
+ const r=await post(novo?'/auth/v1/signup':'/auth/v1/token?grant_type=password',data);
+ if(!r.ok){msg.textContent=r.status===429?'Limite de tentativas. Aguarde alguns minutos.':novo?'Cadastro indisponível. Confira a senha ou tente entrar.':'Confira o e-mail, a senha e a confirmação da conta.';return}
+ const session=await r.json();
+ if(novo&&!session.access_token){msg.textContent='Confirme o link recebido por e-mail. Depois volte a esta página e clique em Entrar.';return}
+ if(!session.access_token)throw Error();
+ token=session.access_token;
+ const check=await post('/rest/v1/rpc/orquestrador_autorizado',{},token);
+ if(!check.ok)throw Error();
+ if(await check.json()!==true){sair();msg.textContent='Conta sem autorização para este painel.';return}
+ timer=setTimeout(sair,Math.min(1800,session.expires_in||1800)*1000);
+ form.hidden=true;main.hidden=false;form.reset();
+ }catch{sair();msg.textContent='Não foi possível verificar o acesso. Tente novamente.'}
+ finally{buttons.forEach(b=>b.disabled=false)}
+};
 const tarefas=[
  ['Revisar guia de instalação','Documentação',true,true,0],
  ['Comparar formatos de exportação','Pesquisa',true,true,0],
@@ -25,7 +65,7 @@ function motivo([,,autonoma,baixo,pendentes]){
 }
 const total=tarefas.length, livres=tarefas.filter(t=>!motivo(t)).length;
 document.querySelectorAll('strong').forEach((e,i)=>e.textContent=[total,livres,total-livres][i]);
-const botoes=document.querySelectorAll('button');
+const botoes=document.querySelectorAll('nav button');
 function mostrar(filtro){
  botoes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===filtro)));
  const fila=document.getElementById('fila');
