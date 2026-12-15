@@ -18,10 +18,10 @@ module.exports=async(req,res)=>{
  etapa='fila';await report(etapa);const {at}=await rpc('orquestrador_fila');
  const items=[];let after=null;
  do{etapa='linear '+items.length;
- const r=await fetch('https://api.linear.app/graphql',{method:'POST',headers:{Authorization:process.env.LINEAR_API_KEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),body:JSON.stringify({query:`query Queue($after:String){issues(first:100,after:$after,filter:{team:{id:{eq:"45b0de6b-5609-491e-bb5d-1f57935be573"}}}){nodes{identifier title dueDate priority project{name} state{name type} labels(first:8){nodes{name}}} pageInfo{hasNextPage endCursor}}}`,variables:{after}})});
+ const r=await fetch('https://api.linear.app/graphql',{method:'POST',headers:{Authorization:process.env.LINEAR_API_KEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),body:JSON.stringify({query:`query Queue($after:String){issues(first:40,after:$after,filter:{team:{id:{eq:"45b0de6b-5609-491e-bb5d-1f57935be573"}}}){nodes{identifier title dueDate priority project{name} state{name type} labels(first:10){nodes{name} pageInfo{hasNextPage}} inverseRelations(first:8){nodes{type issue{identifier state{type}}} pageInfo{hasNextPage}}} pageInfo{hasNextPage endCursor}}}`,variables:{after}})});
  etapa+=' HTTP '+r.status; const j=await r.json();if(j.errors?.length)etapa+=' '+String(j.errors[0]?.extensions?.code||'graphql').replace(/[^A-Z_]/gi,'').slice(0,30);if(!r.ok||j.errors?.length){console.warn('Linear query',r.status,String(j.errors?.[0]?.extensions?.code||'unknown').slice(0,40));throw Error();}
  const {nodes,pageInfo}=j.data.issues;
- for(const t of nodes)if(['started','unstarted','backlog','triage'].includes(t.state.type))items.push({id:t.identifier,title:t.title,dueDate:t.dueDate,priority:t.priority,status:t.state.name,project:t.project?.name||null,labels:t.labels.nodes.map(l=>l.name)});
+ for(const t of nodes)if(['started','unstarted','backlog','triage'].includes(t.state.type))items.push({id:t.identifier,title:t.title,dueDate:t.dueDate,priority:t.priority,status:t.state.name,project:t.project?.name||null,labels:t.labels.nodes.map(l=>l.name),partial:t.labels.pageInfo.hasNextPage||t.inverseRelations.pageInfo.hasNextPage,blockers:t.inverseRelations.nodes.filter(r=>r.type==="blocks"&&r.issue?.state?.type!=="completed").map(r=>r.issue?.identifier||"Dependência")});
  if(pageInfo.hasNextPage&&(!pageInfo.endCursor||pageInfo.endCursor===after))throw Error();
  after=pageInfo.hasNextPage?pageInfo.endCursor:null;
  }while(after);
