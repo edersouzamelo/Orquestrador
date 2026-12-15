@@ -1,4 +1,4 @@
-# Orquestrador v0.3
+# Orquestrador v0.4
 
 [Painel](https://orquestrador-liart.vercel.app)
 
@@ -6,10 +6,6 @@ No primeiro acesso, use o e-mail do proprietário e uma senha exclusiva de pelo 
 
 Supabase Auth valida a sessão. A função public.orquestrador_autorizado() verifica o e-mail confirmado contra orquestrador.proprietario no Projeto Civil. O token fica em memória por até 30 minutos. A chave publicada é de cliente. O cadastro no Auth não concede acesso ao painel.
 
-A fila continua fictícia e está no HTML público. Cinco exemplos, dois elegíveis e três em espera. Nenhum agente é acionado.
+A fila exibe uma importação manual das tarefas abertas da equipe EDE. A função public.orquestrador_fila() confere o proprietário antes de consultar orquestrador.fila_linear. Não há dados das tarefas no HTML. Em curso inclui In Progress e In Review. A iniciar inclui Todo e Backlog.
 
-## Próximas etapas
-
-1. Validar o primeiro acesso real.
-2. Consultar o Linear somente pelo servidor, validando o token e a autorização a cada pedido, com paginação e sem expor credenciais.
-3. Registrar execuções, limites financeiros e revisão humana antes da integração com LLM.
+A próxima etapa é configurar uma credencial de leitura do Linear no servidor e automatizar a atualização paginada. A execução permanece desativada até haver limites, registro e revisão humana.
