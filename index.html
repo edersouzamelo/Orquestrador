@@ -29,11 +29,24 @@ article>div:first-child{flex:1}article a{line-height:1.35}article span{font-size
 #scan::backdrop{background:#000b}#scan a{color:var(--mint)}#report{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 monospace;color:#ddd}
 #scan .bar{margin-top:0}#scan .bar button{padding:7px 12px}
 @media(max-width:950px){#lab .grid,#meters{grid-template-columns:repeat(2,minmax(0,1fr))}article{flex-wrap:wrap}}
-@media(max-width:600px){#modules button{font-size:14px}#meters div{padding:14px;font-size:11px}#meters{gap:8px}#lab .grid{grid-template-columns:1fr}#lab label{line-height:1.6}.bar button,.ops button{font-size:12px}#modules{gap:24px}.banner h1{font-size:39px}#fila article{gap:10px}section div{font-size:12px}nav{flex-wrap:wrap}#lab .bar{gap:14px}#lab .bar button{padding:10px 12px}#syncmsg{max-width:100%}}</style><header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 174" fill="#fff" role="img" aria-label="OrqArq"><g fill-rule="evenodd"><path d="M42 0H60Q102 0 102 42T60 84H42Q0 84 0 42T42 0M46 24Q31 24 31 42T46 60H56Q71 60 71 42T56 24Z"/><path d="M0 172 28 88H74L102 172H69L66 160H36L33 172ZM41 139H61L51 106Z"/><g transform="translate(0 0)"><path d="M106 0H170Q201 0 201 28Q201 46 184 52L205 84H169L152 57H137V84H106ZM137 22V37H161Q170 37 170 29T161 22Z"/><path d="M246 0H264Q306 0 306 42Q306 60 295 70L310 86H275L271 83L264 84H246Q204 84 204 42T246 0M250 24Q235 24 235 42T250 60H254L242 46H268L274 53Q283 24 260 24Z"/></g><g transform="translate(0 88)"><path d="M106 0H170Q201 0 201 28Q201 46 184 52L205 84H169L152 57H137V84H106ZM137 22V37H161Q170 37 170 29T161 22Z"/><path d="M246 0H264Q306 0 306 42Q306 60 295 70L310 86H275L271 83L264 84H246Q204 84 204 42T246 0M250 24Q235 24 235 42T250 60H254L242 46H268L274 53Q283 24 260 24Z"/></g></g></svg><span><i>●</i> Acesso privado</span></header>
-<form><aside><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 174" fill="#fff" role="img" aria-label="OrqArq"><g fill-rule="evenodd"><path d="M42 0H60Q102 0 102 42T60 84H42Q0 84 0 42T42 0M46 24Q31 24 31 42T46 60H56Q71 60 71 42T56 24Z"/><path d="M0 172 28 88H74L102 172H69L66 160H36L33 172ZM41 139H61L51 106Z"/><g transform="translate(0 0)"><path d="M106 0H170Q201 0 201 28Q201 46 184 52L205 84H169L152 57H137V84H106ZM137 22V37H161Q170 37 170 29T161 22Z"/><path d="M246 0H264Q306 0 306 42Q306 60 295 70L310 86H275L271 83L264 84H246Q204 84 204 42T246 0M250 24Q235 24 235 42T250 60H254L242 46H268L274 53Q283 24 260 24Z"/></g><g transform="translate(0 88)"><path d="M106 0H170Q201 0 201 28Q201 46 184 52L205 84H169L152 57H137V84H106ZM137 22V37H161Q170 37 170 29T161 22Z"/><path d="M246 0H264Q306 0 306 42Q306 60 295 70L310 86H275L271 83L264 84H246Q204 84 204 42T246 0M250 24Q235 24 235 42T250 60H254L242 46H268L274 53Q283 24 260 24Z"/></g></g></svg><p><b>//</b> ORQUESTRADOR</p></aside><fieldset><h1>Entrar</h1><label>E-mail<input type=email required autocomplete=username></label><label>Senha<input type=password required minlength=12 autocomplete=current-password></label><div class="actions"><button>Entrar ↗</button><button value="new">Primeiro acesso</button></div><p id="msg" role=status>No primeiro acesso, escolha uma senha de pelo menos 12 caracteres e confirme seu e-mail.</p></fieldset></form><main hidden><div class="banner"><button id="sair">Sair</button><h1 id="heading">Fila de trabalho</h1><p><span id="data"></span></p></div><div id="modules" role="group" aria-label="Módulos"><button id="tabQ" aria-pressed="true" aria-controls="issues">Issues</button><button id="tabC" aria-pressed="false" aria-controls="lab">Custos</button></div><div id="issues"><div class="tools"><input type="search" aria-label="Pesquisar" placeholder="Buscar por tarefa, projeto ou código"><select aria-label="Projeto"></select></div>
+@media(max-width:600px){#modules button{font-size:14px}#meters div{padding:14px;font-size:11px}#meters{gap:8px}#lab .grid{grid-template-columns:1fr}#lab label{line-height:1.6}.bar button,.ops button{font-size:12px}#modules{gap:24px}.banner h1{font-size:39px}#fila article{gap:10px}section div{font-size:12px}nav{flex-wrap:wrap}#lab .bar{gap:14px}#lab .bar button{padding:10px 12px}#syncmsg{max-width:100%}}.banner{position:relative;isolation:isolate;background:#030303;overflow:hidden;border-block:1px solid #262626;padding-block:46px}
+#field,.banner:after{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+.banner:after{content:"";z-index:-1;background:linear-gradient(90deg,#030303f7,#030303bc 31%,transparent 68%,#03030322)}
+#motion,#sair{background:#090909bc;backdrop-filter:blur(6px)}#motion{float:right;margin-right:9px;padding:0;width:47px;height:47px}
+#lane{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}#lane button{padding:8px 13px;font-size:12px;border-color:#484848}
+#lane button[aria-pressed=true]{background:#eee;color:#080808}
+#lane button:not([aria-pressed=true]):hover{border-color:var(--mint)}
+#lane button:before,.tag:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--t,#aaa);margin-right:7px;vertical-align:1px}
+#lane button:first-child:before,.minor:before{display:none}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 7px}.tag{font:12px monospace;font-style:normal;color:var(--t,#bbb);padding:5px 9px;border:1px solid color-mix(in srgb,currentColor 27%,transparent);border-radius:7px;background:color-mix(in srgb,currentColor 7%,transparent)}
+.gate{font:13px/1.5 monospace;color:#c6c6c6}.go{color:var(--mint)}.hold{color:#ffbf76}
+#laneInfo{font:13px/1.6 monospace;color:#ccc}#laneInfo b{color:var(--mint)}
+#lab #reason{line-height:1.6}#lab #log{max-height:390px}#log p{border-bottom:1px solid #333;padding-bottom:10px}
+@media(max-width:700px){.banner{padding-block:24px}.banner:after{background:linear-gradient(90deg,#030303db,transparent)}#motion{width:34px;height:34px;margin-right:5px}#sair{padding:6px 11px}.banner h1{font-size:34px;max-width:59%}#lane{gap:6px}#lane button{font-size:11px;padding:7px 9px}}</style><header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 174" fill="#fff" role="img" aria-label="OrqArq"><g fill-rule="evenodd"><path d="M42 0H60Q102 0 102 42T60 84H42Q0 84 0 42T42 0M46 24Q31 24 31 42T46 60H56Q71 60 71 42T56 24Z"/><path d="M0 172 28 88H74L102 172H69L66 160H36L33 172ZM41 139H61L51 106Z"/><g transform="translate(0 0)"><path d="M106 0H170Q201 0 201 28Q201 46 184 52L205 84H169L152 57H137V84H106ZM137 22V37H161Q170 37 170 29T161 22Z"/><path d="M246 0H264Q306 0 306 42Q306 60 295 70L310 86H275L271 83L264 84H246Q204 84 204 42T246 0M250 24Q235 24 235 42T250 60H254L242 46H268L274 53Q283 24 260 24Z"/></g><g transform="translate(0 88)"><path d="M106 0H170Q201 0 201 28Q201 46 184 52L205 84H169L152 57H137V84H106ZM137 22V37H161Q170 37 170 29T161 22Z"/><path d="M246 0H264Q306 0 306 42Q306 60 295 70L310 86H275L271 83L264 84H246Q204 84 204 42T246 0M250 24Q235 24 235 42T250 60H254L242 46H268L274 53Q283 24 260 24Z"/></g></g></svg><span><i>●</i> Acesso privado</span></header>
+<form><aside><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 174" fill="#fff" role="img" aria-label="OrqArq"><g fill-rule="evenodd"><path d="M42 0H60Q102 0 102 42T60 84H42Q0 84 0 42T42 0M46 24Q31 24 31 42T46 60H56Q71 60 71 42T56 24Z"/><path d="M0 172 28 88H74L102 172H69L66 160H36L33 172ZM41 139H61L51 106Z"/><g transform="translate(0 0)"><path d="M106 0H170Q201 0 201 28Q201 46 184 52L205 84H169L152 57H137V84H106ZM137 22V37H161Q170 37 170 29T161 22Z"/><path d="M246 0H264Q306 0 306 42Q306 60 295 70L310 86H275L271 83L264 84H246Q204 84 204 42T246 0M250 24Q235 24 235 42T250 60H254L242 46H268L274 53Q283 24 260 24Z"/></g><g transform="translate(0 88)"><path d="M106 0H170Q201 0 201 28Q201 46 184 52L205 84H169L152 57H137V84H106ZM137 22V37H161Q170 37 170 29T161 22Z"/><path d="M246 0H264Q306 0 306 42Q306 60 295 70L310 86H275L271 83L264 84H246Q204 84 204 42T246 0M250 24Q235 24 235 42T250 60H254L242 46H268L274 53Q283 24 260 24Z"/></g></g></svg><p><b>//</b> ORQUESTRADOR</p></aside><fieldset><h1>Entrar</h1><label>E-mail<input type=email required autocomplete=username></label><label>Senha<input type=password required minlength=12 autocomplete=current-password></label><div class="actions"><button>Entrar ↗</button><button value="new">Primeiro acesso</button></div><p id="msg" role=status>No primeiro acesso, escolha uma senha de pelo menos 12 caracteres e confirme seu e-mail.</p></fieldset></form><main hidden><div class="banner"><canvas id="field" aria-hidden="true"></canvas><button id="sair">Sair</button><button id="motion" aria-label="Pausar animação">II</button><h1 id="heading">Fila de trabalho</h1><p><span id="data"></span></p></div><div id="modules" role="group" aria-label="Módulos"><button id="tabQ" aria-pressed="true" aria-controls="issues">Issues</button><button id="tabC" aria-pressed="false" aria-controls="lab">Custos</button></div><div id="issues"><div class="tools"><input type="search" aria-label="Pesquisar" placeholder="Buscar por tarefa, projeto, etiqueta ou código"><select aria-label="Projeto"></select></div>
 <section aria-label="Visão geral"><div>Na fila<strong></strong></div><div>Em curso<strong></strong></div><div>A iniciar<strong></strong></div></section>
 <div class="bar"><small id="syncmsg"></small><button id="sync">Atualizar Linear</button></div><div class="bar"><nav aria-label="Filtrar tarefas"><button>Todas</button><button>Em curso</button><button>A iniciar</button></nav>
-<button id="autoScan">Analisar próxima issue ↗</button></div><small id="scanNote" role="status"></small><div id="fila" aria-live="polite"></div></div><div id="lab" hidden>
+<button id="autoScan">Analisar próxima issue ↗</button></div><div id="lane" role="group" aria-label="Autonomia no Linear"></div><p id="laneInfo"><b>Pode seguir sozinha</b> · Autônoma, risco baixo, sem bloqueio registrado e com repositório mapeado. Apenas simulação.</p><details id="map" style="margin:13px 0"><summary>Mapa de projetos e ambientes</summary><div id="mapList"></div></details><small id="scanNote" role="status"></small><div id="fila" aria-live="polite"></div></div><div id="lab" hidden>
 <div class="bar"><h2>Orçamento simulado</h2><button id="pause">Pausar simulações</button></div>
 <p>Valores fictícios em US$. Nenhuma chamada de IA ou alteração no Linear.</p>
 <div id="meters"></div>
@@ -61,7 +74,7 @@ async function post(path,data,jwt){
  return fetch(base+path,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(15000)});
 }
 function sair(){
- moduleView(false);$('scan').close();$('subject').textContent=$('report').textContent='';$('source').removeAttribute('href');$('source').textContent='';$('limits').replaceChildren();clearInterval(interval);sim=null;['log','meters','task','limits'].forEach(id=>$(id).replaceChildren());say('');$('data').textContent='';clearTimeout(timer);tarefas=[];projeto.replaceChildren();busca.value="";mostrar(0);
+ lane=-1;$('mapList').replaceChildren();$('map').open=false;moduleView(false);$('scan').close();$('subject').textContent=$('report').textContent='';$('source').removeAttribute('href');$('source').textContent='';$('limits').replaceChildren();clearInterval(interval);sim=null;['log','meters','task','limits'].forEach(id=>$(id).replaceChildren());say('');$('data').textContent='';clearTimeout(timer);tarefas=[];projeto.replaceChildren();busca.value="";mostrar(0);
  if(token)post('/auth/v1/logout?scope=local',{},token).catch(()=>{});
  token='';main.hidden=true;form.hidden=false;form.reset();msg.textContent='Sessão encerrada.';
 }
@@ -109,7 +122,7 @@ function mostrar(n){
  botoes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
  const fila=document.getElementById('fila');
  fila.replaceChildren();
- const lista=tarefas.filter(t=>(!projeto.value||projeto.value===(t.project||'Sem projeto'))&&[t.id,t.title,t.project].join(' ').toLowerCase().includes(busca.value.trim().toLowerCase()));
+ const baseList=tarefas.filter(match);lanes(baseList.filter(t=>!n||n===(curso(t)?1:2)));const lista=baseList.filter(inLane);
  const qtd=lista.filter(curso).length;
  document.querySelectorAll('section strong').forEach((e,i)=>e.textContent=[lista.length,qtd,lista.length-qtd][i]);
  for(const t of lista){
@@ -120,7 +133,7 @@ function mostrar(n){
  det.textContent=[t.id,t.project||'Sem projeto',t.dueDate?t.dueDate.split('-').reverse().join('/'):'Sem prazo'].join(' · ');
  estado.textContent=({'In Progress':'Em andamento','In Review':'Em revisão','Todo':'A fazer','Backlog':'Backlog'})[t.status]||t.status;
  if(!curso(t))estado.className='wait';
- info.append(link,det);const choose=document.createElement('button');choose.textContent='Simular';choose.onclick=()=>{$('task').value=t.id;pick();moduleView(true);$('modules').scrollIntoView();$('task').focus({preventScroll:true})};const ops=document.createElement('div'),scan=document.createElement('button');ops.className='ops';scan.textContent='Ficha técnica';scan.onclick=()=>{$('copy').textContent='Copiar ficha';inspect(t)};ops.append(scan,choose);linha.append(info,estado,ops);fila.append(linha);
+ info.append(link,det);badges(t,info);const choose=document.createElement('button');choose.textContent='Simular';choose.onclick=()=>{$('task').value=t.id;pick();moduleView(true);$('modules').scrollIntoView();$('task').focus({preventScroll:true})};const ops=document.createElement('div'),scan=document.createElement('button');ops.className='ops';scan.textContent='Ficha técnica';scan.onclick=()=>{$('copy').textContent='Copiar ficha';inspect(t)};ops.append(scan,choose);linha.append(info,estado,ops);fila.append(linha);
  }
  if(!fila.childElementCount)fila.textContent='Nenhuma tarefa neste filtro.';
 }
@@ -133,11 +146,57 @@ const fields=['Mês','Dia','Por tarefa','Repetições','Minutos totais'];
 const project=t=>t.project||'Sem projeto';
 const current=()=>tarefas.find(t=>t.id===$('task').value);
 const dateMS=a=>new Date(a).toLocaleString('pt-BR',{timeZone:'America/Campo_Grande'});
-function level(t){
- const flags=(t.labels||[]).filter(x=>/^A[1-4]$/i.test(x)).map(x=>+x[1]);
- const high=/produ[cç][aã]o|migrar|migraç|excluir|credencial|deploy|pagamento/i.test(t.title);
- const low=/documentaç|redigir|revisar texto|readme|glossário/i.test(t.title);
- return high?4:Math.max(flags.length?Math.max(...flags):low?2:3,/banco de dados|schema|autenticaç|permiss/i.test(t.title)?3:1)
+const kinds=['Sem classificação','Autônoma','Semiautônoma','Assistida','Externa'],risks=['Baixo','Moderado','Alto','Crítico'],palette=['#aaa','#00ffc2','#94bdff','#ffc675','#f589db'];
+let lane=-1;
+function decision(t){
+ const labels=t.labels||[],classes=kinds.slice(1).filter(x=>labels.includes(x)),rs=risks.filter(x=>labels.includes(x)),risk=rs.at(-1),k=kinds.indexOf(classes.at(-1))<0?0:kinds.indexOf(classes.at(-1));
+ const blockers=t.blockers||[],unknown=!Array.isArray(t.blockers)||t.partial;
+ const safety=/produ[cç][aã]o|migrar|migraç|excluir|credencial|deploy|pagamento/i.test(t.title);
+ const notes=[];
+ if(classes.length!==1)notes.push(classes.length?'Autonomias conflitantes':'Defina a autonomia no Linear');
+ if(k>1)notes.push(['','','Requer revisão','Requer sua participação','Depende de terceiros'][k]);
+ if(rs.length!==1)notes.push(rs.length?'Riscos conflitantes':'Risco não informado');
+ if(risk&&risk!=='Baixo')notes.push(risk==='Moderado'?'Risco exige revisão':'Exige aprovação');
+ if(safety)notes.push('Operação sensível');
+ if(blockers.length)notes.push('Aguarda '+blockers.join(', '));
+ if(unknown)notes.push('Dependências por verificar');
+ if(t.status==='In Review')notes.push('Em revisão');
+ if(!repository(t))notes.push('Sem repositório mapeado');
+ const ok=!notes.length;
+ const a=safety||k===4||risk==='Crítico'?4:!k||k===3||rs.length!==1||classes.length!==1||risk==='Alto'||blockers.length||unknown||t.status==='In Review'||!repository(t)?3:k===2||risk==='Moderado'?2:1;
+ return {k,risk,a,ok,msg:ok?'Pode seguir sozinha · simulação':notes.join(' · ')}
+}
+function level(t){return decision(t).a}
+function badges(t,into){
+ const d=decision(t),wrap=document.createElement('div');wrap.className='tags';
+ const chip=(name,color,minor=false)=>{const tag=document.createElement('em');tag.className=minor?'tag minor':'tag';tag.style.setProperty('--t',color);tag.textContent=name;wrap.append(tag)};
+ chip(kinds[d.k],palette[d.k]);chip(d.risk?'Risco '+d.risk.toLowerCase():'Sem risco definido',['#87d9c1','#e9cc86','#ffa475','#ff8896'][risks.indexOf(d.risk)]||'#aaa');
+ for(const x of t.labels||[])if(x!==kinds[d.k]&&x!==d.risk)chip(x,'#bdbdbd',true);
+ const note=document.createElement('div');note.className='gate '+(d.ok?'go':t.blockers?.length?'hold':'');note.textContent=d.msg;into.append(wrap,note)
+}
+function match(t){return (!projeto.value||project(t)===projeto.value)&&[t.id,t.title,t.project,...(t.labels||[])].join(' ').toLowerCase().includes(busca.value.trim().toLowerCase())}
+function inLane(t){const d=decision(t);return lane===-1||lane===5&&d.ok||lane===d.k}
+function infrastructure(p){
+ if(p==='Radar')return 'Supabase · Projeto Militar · radar (produção) e radar_previa (prévia)';
+ if(['OrqArq','Orquestrador'].includes(p))return 'Vercel · Produção · Supabase · Projeto Civil · orquestrador';
+ if(p==='Adjunto')return 'Extensão Chrome e página de divulgação';
+ return 'Ambiente e banco sem confirmação'
+}
+function drawMap(){
+ const ps=[...new Set([...tarefas.map(project),'OrqArq'])].sort();
+ $('mapList').replaceChildren(...ps.map(p=>{
+ const el=document.createElement('p'),desc=document.createElement('small');
+ el.textContent=p+' · '+(repos.get(p)||'Sem repositório confirmado')+(p==='Adjunto'?' + Adjunto-Landing':'');
+ desc.textContent=infrastructure(p);el.append(desc);return el
+ }))
+}
+function lanes(list){
+ const el=$('lane');el.replaceChildren();
+ for(const i of [-1,5,1,2,3,4,0]){
+ const b=document.createElement('button'),count=list.filter(t=>i===-1||(i===5?decision(t).ok:decision(t).k===i)).length;
+ b.textContent=(i===-1?'Todas as autonomias':i===5?'Pode seguir sozinha':kinds[i])+'  '+count;
+ b.style.setProperty('--t',palette[i]||'#00ffc2');b.setAttribute('aria-pressed',String(lane===i));b.onclick=()=>{lane=i;mostrar(filtro)};el.append(b)
+ }
 }
 function totals(t){
  const d=day(),p=project(t),m=d.slice(0,7),a=sim.log.filter(x=>x.d.startsWith(m)),sum=b=>b.reduce((n,x)=>n+x.used,0);
@@ -153,15 +212,15 @@ function meters(){
  });
  $('pause').textContent=sim.stop?'Retomar simulações':'Pausar simulações';
  $('run').disabled=!!sim.stop||busy;
- $('log').replaceChildren(...sim.log.slice(-30).reverse().map(x=>{const p=document.createElement('p');p.textContent=x.d+' · '+x.id+' · '+x.status+' · '+money(x.used);return p}))
+ $('log').replaceChildren(...sim.log.slice(-30).reverse().map(x=>{const p=document.createElement('p');p.textContent=receipt(x);return p}))
 }
 function pick(){
  const t=current();if(!t)return;
  say('');$('level').value=level(t);$('ready').checked=false;
- $('reason').textContent='Sugestão A'+level(t)+' pelo título e pelas etiquetas disponíveis. A3 e A4 bloqueiam a simulação automática.';
+ $('reason').textContent=kinds[decision(t).k]+' · '+decision(t).msg;
  meters()
 }
-function setup(){
+function setup(){drawMap();
  const ps=[...new Set(tarefas.map(project))].sort();
  $('limits').replaceChildren();
  [...fields,...ps].forEach((p,i)=>{
@@ -196,27 +255,22 @@ $('save').onclick=()=>{
 $('pause').onclick=()=>save({...sim,stop:!sim.stop},sim.stop?'Simulações liberadas.':'Simulações pausadas.');
 $('task').onchange=pick;
 $('rank').onclick=()=>{
- const a=tarefas.filter(t=>level(t)<=2&&(!projeto.value||project(t)===projeto.value)).sort((a,b)=>(a.priority||5)-(b.priority||5)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
+ const a=tarefas.filter(t=>level(t)<=2&&match(t)&&inLane(t)&&(!filtro||filtro===(curso(t)?1:2))).sort((a,b)=>level(a)-level(b)||(a.priority||5)-(b.priority||5)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
  if(!a.length)return say('Sem tarefas A1 ou A2 no projeto selecionado.');
  $('task').value=a[0].id;pick();say('Candidata por prioridade e prazo. Confira as dependências antes de simular.')
 };
-$('run').onclick=()=>{
+function receipt(x){return [x.at?dateMS(x.at):x.d,x.id,x.status,'A'+x.a,x.tries+' tentativa(s)',(x.minutes||0)+' min','Reserva '+money(x.reserve),'Uso '+money(x.used),'Devolução '+money(x.reserve-x.used)].join(' · ')}
+$('run').onclick=async()=>{
  const t=current(),a=+$('level').value;
  if(!t||busy||sim.stop)return;
- if(a>=3||level(t)>=3)return say('Bloqueada por autonomia. Requer aprovação ou supervisão.');
- if(!$('ready').checked)return say('Confirme as dependências e o risco.');
  if(['mins','fails','cost'].some(k=>!$(k).value||!$(k).checkValidity()||+$(k).value>1e6))return say('Confira custo, minutos e falhas.');
- const price=Math.round(100*+$('cost').value),mins=+$('mins').value,fail=+$('fails').value;
- const max=Math.min(1+sim.c[3],Math.floor(sim.c[4]/mins));
- if(!max)return say('Bloqueada pelo limite de tempo.');
- const reserve=max*price,spent=totals(t),index=caps(t).findIndex((c,i)=>spent[i]+reserve>c);
- if(index>=0)return say('Reserva de '+money(reserve)+' bloqueada pelo limite '+['mensal','diário','do projeto','da tarefa'][index]+'.');
- const tries=Math.min(max,fail+1),used=tries*price;
- const status=fail>=max?(max<1+sim.c[3]?'Interrompida por tempo':'Tentativas esgotadas'):a===2?'Aguarda revisão simulada':'Concluída em simulação';
- const row={id:t.id,p:project(t),d:day(),a,used,reserve,status,tries};
- save({...sim,log:[...sim.log,row]},status+' · '+tries+' tentativa(s) · '+tries*mins+' min · Reserva '+money(reserve)+' · Consumo '+money(used)+' · Devolução '+money(reserve-used))
+ busy=true;meters();
+ try{
+ const r=await rpc('orq_teste',{versao:rev,codigo:t.id,nivel:a,preco:Math.round(100*+$('cost').value),minutos:+$('mins').value,falhas:+$('fails').value,conferido:$('ready').checked});
+ rev=r.rev;sim={...sim,...r.data};say(receipt(sim.log.at(-1)))
+ }catch{try{await readSim();say('Simulação não confirmada. Confira o histórico antes de repetir.')}catch{sair()}}
+ finally{busy=false;if(token)meters()}
 };
-
 let syncing=false;
 async function sync(){
  if(!token||syncing||busy)return;
@@ -245,7 +299,7 @@ function moduleView(costs){
  $('tabQ').setAttribute('aria-pressed',String(!costs));$('tabC').setAttribute('aria-pressed',String(costs));
  $('heading').textContent=costs?'Controle de custos':'Fila de trabalho';
  document.title='OrqArq | '+(costs?'Custos':'Issues');
- if(costs&&sim)meters()
+ draw();if(costs&&sim)meters()
 }
 $('tabQ').onclick=()=>moduleView(false);$('tabC').onclick=()=>moduleView(true);
 const repos=new Map([['Radar','Radar'],['MCL','MCL'],['Adjunto','Adjunto'],['MiND','nemosine-10-MiND'],['Nemosine','nemosine'],['OrqArq','Orquestrador'],['Orquestrador','Orquestrador']]);
@@ -261,32 +315,84 @@ async function inspect(t){
  $('subject').textContent=t.id+' · '+project(t)+' · '+t.title;
  $('source').hidden=true;$('copy').disabled=true;
  if(!$('scan').open)$('scan').showModal();
- if(!repo){report.textContent='Sem repositório confirmado para este projeto. Nenhuma consulta realizada.';return}
+ if(!repo){report.textContent=decision(t).msg+'\n\n'+infrastructure(project(t))+'\n\nHistórico desta issue\n'+(sim.log.filter(x=>x.id===t.id).slice(-5).reverse().map(receipt).join('\n')||'Sem decisões registradas.');return}
  const path='edersouzamelo/'+repo;
  $('source').href='https://github.com/'+path;$('source').textContent=path;$('source').hidden=false;
- report.textContent='Consultando a raiz pública do repositório…';
+ report.textContent='Analisando pastas, tecnologias e dependências…';
  try{
  let entry=cache.get(repo);
  if(!entry||Date.now()-entry.time>300000){
- const res=await fetch('https://api.github.com/repos/'+path+'/contents/',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
- if(!res.ok)throw Error();
- const data=await res.json();if(!Array.isArray(data))throw Error();
- entry={time:Date.now(),data:data.map(x=>({name:x.name,type:x.type}))};cache.set(repo,entry)
+ const get=async url=>{const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(16000)});if(!r.ok)throw Error();return r.json()};
+ const data=await get('https://api.github.com/repos/'+path+'/git/trees/HEAD?recursive=1');
+ if(!Array.isArray(data.tree))throw Error();
+ const files=data.tree.filter(x=>x.type==='blob').map(x=>x.path);
+ const dirs=data.tree.filter(x=>x.type==='tree').map(x=>x.path);
+ const has=p=>files.some(x=>p.test(x));
+ const stack=[[/next\.config/,'Next.js'],[/\.tsx?$/,'TypeScript'],[/\.jsx?$/,'JavaScript'],[/\.py$/,'Python'],[/schema\.prisma$/,'Prisma'],[/\.sql$/,'SQL'],[/playwright/,'Playwright'],[/docker-compose|Dockerfile/,'Docker'],[/manifest\.json/,'Manifesto'],[/\.html$/,'HTML']].filter(([p])=>has(p)).map(x=>x[1]);
+ let deps=[];
+ if(files.includes('package.json'))try{
+ const pkg=await get('https://raw.githubusercontent.com/'+path+'/'+data.sha+'/package.json');
+ deps=Object.keys(pkg.dependencies||{}).slice(0,18);
+ }catch{}
+ entry={files,dirs,stack,deps,sha:data.sha,partial:data.truncated,time:Date.now()};cache.set(repo,entry)
  }
  if(ref!==inspection||!token)return;
- const files=entry.data.filter(x=>x.type==='file').map(x=>x.name),dirs=entry.data.filter(x=>x.type==='dir').map(x=>x.name);
- const config=files.filter(x=>/^(package.json|requirements.txt|pyproject.toml|Dockerfile|vercel.json|manifest.json|index.html|README.*|go.mod|Cargo.toml|.*\.py|.*\.sln|.*\.config\..*)$/i.test(x));
- const terms=t.title.toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>=4);
- const hits=entry.data.map(x=>x.name).filter(x=>terms.some(w=>x.toLowerCase().includes(w)));
- report.textContent=['Leitura pública em '+dateMS(entry.time)+' (MS)','Autonomia sugerida A'+level(t)+' · '+t.status,dirs.length+' pastas e '+files.length+' arquivos na raiz','Pastas: '+(dirs.slice(0,16).join(', ')||'nenhuma'),'Arquivos de referência: '+((config.length?config:files).slice(0,12).join(', ')||'nenhum'),'Nomes relacionados ao título: '+(hits.slice(0,8).join(', ')||'nenhuma correspondência direta'),'Vínculo sugerido pelo projeto. Apenas nomes da raiz foram analisados.'].join('\n\n');
+ const {files,dirs,stack,deps}=entry;
+ const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const terms=[...new Set(clean(t.title+' '+(t.labels||[]).join(' ')).split(/[^a-z0-9]+/).filter(x=>x.length>3&&!['para','baixo','alto','moderado','autonoma','assistida','externa','semiautonoma'].includes(x)))];
+ const hits=files.filter(x=>!/(\.env|\.log$|node_modules|\.lock|\.png|\.zip)/i.test(x)).map(x=>[x,terms.filter(w=>clean(x).includes(w)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[0].length-b[0].length).slice(0,7).map(x=>x[0]);
+ const d=decision(t),history=sim.log.filter(x=>x.id===t.id).slice(-5).reverse();
+ const env=files.includes('vercel.json')?'Configuração Vercel encontrada':files.includes('docker-compose.yml')?'Docker Compose encontrado':'Ambiente não confirmado';
+ const db=files.some(x=>x.startsWith('supabase/'))?'Supabase detectado':stack.includes('Prisma')?'Prisma detectado':'Banco não confirmado';
+ report.textContent=[kinds[d.k]+' · '+(d.risk||'Risco desconhecido')+' · '+d.msg,'Revisão '+entry.sha.slice(0,8)+' · '+dateMS(entry.time)+' (MS)'+(entry.partial?' · Árvore parcial':''),dirs.length+' pastas e '+files.length+' arquivos · '+(stack.join(', ')||'Tecnologias não identificadas'),'Estrutura: '+(dirs.filter(x=>!x.includes('/')).slice(0,15).join(', ')||'arquivos na raiz'),env+' · '+db,infrastructure(project(t)),deps.length?'Dependências da raiz: '+deps.join(', '):'Sem dependências de produção confirmadas na raiz','Caminhos relacionados pelo nome\n'+(hits.join('\n')||'Nenhuma correspondência direta'), 'Histórico simulado desta issue\n'+(history.map(receipt).join('\n')||'Sem decisões registradas.'),'Leitura estrutural. Nenhum arquivo alterado.'].join('\n\n');
  $('copy').disabled=false
- }catch{if(ref===inspection)report.textContent='Não foi possível ler a raiz pública. Confira o repositório pelo link ou tente novamente mais tarde.'}
+ }catch{if(ref===inspection)report.textContent='Leitura pública indisponível. Consulte o repositório pelo link ou tente mais tarde.'}
 }
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText([$('subject').textContent,$('source').href,$('report').textContent].join('\n'));$('copy').textContent='Ficha copiada'}catch{$('copy').textContent='Selecione o texto para copiar'}};
 $('autoScan').onclick=()=>{
- const list=tarefas.filter(t=>repository(t)&&(!projeto.value||project(t)===projeto.value)&&[t.id,t.title,t.project].join(' ').toLowerCase().includes(busca.value.trim().toLowerCase())&&(!filtro||filtro===(curso(t)?1:2)));
- list.sort((a,b)=>(a.priority||5)-(b.priority||5)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
+ const list=tarefas.filter(t=>repository(t)&&match(t)&&inLane(t)&&(!filtro||filtro===(curso(t)?1:2)));
+ list.sort((a,b)=>level(a)-level(b)||(a.priority||5)-(b.priority||5)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
  if(list.length){$('copy').textContent='Copiar ficha';inspect(list[0])}
  else $('scanNote').textContent='Não há tarefa com repositório mapeado neste filtro.'
 };
+const canvas=$('field'),ctx=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let paused=reduce.matches,frame=0,clock=0,prev=0,last=0,visible=false;
+const tau=Math.PI*2;
+let seed=873;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+const particles=Array.from({length:2350},(_,i)=>[rnd(),rnd(),rnd(),rnd(),i%4,(rnd()+rnd()+rnd()-1.5)]);
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ const d=Math.min(2,devicePixelRatio||1);
+ if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+ const a=clock/32000*tau,cost=!$('lab').hidden;
+ ctx.fillStyle='#fff';
+ for(let i=0;i<Math.min(particles.length,Math.round(w*1.9));i++){
+ const [u,v,z,b,k,g]=particles[i],f=u*tau;
+ let x,y,depth;
+ if(cost){
+ x=u+.014*Math.sin(a+v*6);
+ const t=8*x+a+k*.27;
+ depth=.5+.5*Math.cos(t+z*3);
+ y=.53+.22*Math.sin(t)+.15*Math.cos(15*x-2*a+k*.15)+g*.058+(k-1.5)*.055+.02*Math.sin(3*a+b*6);
+ }else{
+ x=(u+a/tau*(k===3?2:1))%1;
+ const t=x*tau*1.35+k*1.57+a;
+ depth=.5+.5*Math.sin(t+b);
+ y=.5+.31*Math.sin(t)+.12*Math.cos(13*x-a)+g*(.084+.11*depth)+.035*Math.cos(2*a+v*6);
+ }
+ if(i%6===0){x=u+.022*Math.cos(a+z*6);y=v+.06*Math.sin(a+b*6)}
+ const r=(.50+z*z*1.65)*(.7+.6*depth)*(w<650?.8:1);
+ ctx.globalAlpha=(.26+.73*b)*(.62+.38*depth)*(.86+.14*Math.sin(3*a+f));
+ ctx.beginPath();ctx.arc(x*w,y*h,r,0,tau);ctx.fill();
+ if(r>1.35){ctx.globalAlpha*=.13;ctx.beginPath();ctx.arc(x*w,y*h,r*2.1,0,tau);ctx.fill()}
+ }
+}
+function tick(now){if(now-last>32){clock+=prev?Math.min(now-prev,80):0;prev=last=now;draw()}frame=requestAnimationFrame(tick)}
+function play(){cancelAnimationFrame(frame);prev=0;draw();if(!paused&&visible&&!document.hidden)frame=requestAnimationFrame(tick);
+ $('motion').textContent=paused?'▶':'II';$('motion').ariaLabel=$('motion').title=paused?'Animar cabeçalho':'Pausar animação'}
+$('motion').onclick=()=>{paused=!paused;play()};
+reduce.onchange=()=>{paused=reduce.matches;play()};
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;play()}).observe(canvas);
+new ResizeObserver(draw).observe(canvas);document.addEventListener('visibilitychange',play);
 </script></html>
