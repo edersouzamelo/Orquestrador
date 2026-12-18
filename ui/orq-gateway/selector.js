@@ -1,4 +1,4 @@
-// Reusable UI for the ORQ-P01 simulated gateway. The host supplies its
+// Reusable UI for the ORQ-P01 persisted simulation gateway. The host supplies its
 // transport. This component never talks to Anthropic, OpenAI or Linear.
 const providers={anthropic:'Claude · Anthropic',openai:'GPT · OpenAI'};
 const names={'claude-haiku-5-5':'Claude Haiku 5.5','claude-sonnet-5-5':'Claude Sonnet 5.5',
@@ -15,13 +15,13 @@ const messages={
   INSUFFICIENT_BALANCE:'O provedor simulado informou falta de saldo. A fila aguarda sua decisão.',
   RATE_LIMITED:'Limite de frequência simulado. A fila foi pausada sem troca automática.',
   BILLING_UNCERTAIN:'Cobrança simulada incerta. A reserva foi retida; os dois provedores estão bloqueados.',
-  RECONCILIATION_REQUIRED:'Reconciliação requerida. Não é possível continuar neste ensaio; reinicie-o.',
+  RECONCILIATION_REQUIRED:'Reconciliação requerida. Reiniciar cria outro ensaio fictício; o registro anterior permanece no histórico.',
   DUPLICATE_REQUEST:'Esta tentativa já foi registrada. Não foi repetida.',
   STALE_SESSION:'O ensaio foi reiniciado em outra aba. Atualize o estado.',
   STALE_SNAPSHOT:'A observação do saldo é antiga. Atualize e tente novamente.',
   CANCELLED:'Ensaio cancelado.',TIMEOUT:'Tempo limite. A fila está bloqueada para reconciliação.',
-  BUSY:'Aguarde o ensaio em andamento.',RESET:'Demonstração reiniciada. Nenhum saldo real foi modificado.',
-  OK:'Plano simulado validado. Custo real de API: US$ 0,00.',
+  BUSY:'Aguarde o ensaio em andamento.',RESET:'Novo ensaio iniciado. O histórico anterior permanece registrado; nenhum saldo real foi modificado.',
+  OK:'Resultado fictício contabilizado. Custo real de API: US$ 0,00.',
   INVALID_CONTEXT:'Contexto rejeitado antes da chamada.',
   INVALID_REQUEST:'Solicitação recusada.',PROVIDER_UNAVAILABLE:'Provedor indisponível. Nenhuma troca automática.'
 };
@@ -29,7 +29,7 @@ const auditNames={'approval-requested':'Proposta criada','approval-granted':'Sel
   'approval-denied':'Troca recusada','approval-expired':'Proposta vencida','approval-stale':'Proposta desatualizada',
   'selection-unchanged':'Seleção mantida','no-eligible-model':'Sem modelo elegível',
   reserved:'Reserva criada',settled:'Reserva conciliada','reservation-held':'Reserva retida',
-  'wallet-refreshed':'Saldo simulado atualizado'};
+  'wallet-refreshed':'Saldo simulado atualizado',reset:'Novo ensaio iniciado'};
 const walletState={estimated:'Estimativa fictícia',blocked:'Bloqueado',expired:'Expirado',stale:'Desatualizado',
   'unknown-expiration':'Validade desconhecida'};
 const reasons={'initial-selection':'Primeira seleção do ensaio','selection-change':'Alteração solicitada pelo operador',
@@ -39,8 +39,24 @@ const money=(micros,digits=2)=>'US$ '+(micros/1e6).toLocaleString('pt-BR',{minim
 const time=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const modelLabel=m=>m?names[m.model]??m.model:'Nenhum modelo autorizado';
 const providerLabel=p=>providers[p]??p;
+const glyph=p=>p==='anthropic'?'✳':p==='openai'?'◎':'';
+const providerForModel=m=>m?.provider??(m?.model?.startsWith('claude-')?'anthropic':m?.model?.startsWith('gpt-')?'openai':null);
+const markedModel=m=>m?[(glyph(providerForModel(m))),modelLabel(m)].filter(Boolean).join(' '):modelLabel(m);
 const text=(el,value)=>{el.textContent=value;};
 const node=(tag,content,cls)=>{const el=document.createElement(tag);if(content!==undefined)text(el,content);if(cls)el.className=cls;return el;};
+function providerIcon(p){
+  const el=node('span',glyph(p),'oqg-provider-icon '+(p==='anthropic'?'oqg-claude':'oqg-gpt'));
+  el.setAttribute('aria-hidden','true');return el;
+}
+function modelNode(el,m){
+  const p=providerForModel(m);
+  if(!p){text(el,modelLabel(m));return;}
+  el.replaceChildren(providerIcon(p),node('span',modelLabel(m)));
+}
+function providerNode(p){
+  const el=node('span',undefined,'oqg-provider-label');
+  el.append(providerIcon(p),node('span',providerLabel(p)));return el;
+}
 const template=`
 <div class="oqg">
   <div class="oqg-heading">
@@ -53,7 +69,7 @@ const template=`
       <div class="oqg-budget"><span class="oqg-label">Teto do ensaio</span><b data-oqg="budget">...</b><small data-oqg="spent">...</small></div>
     </div>
     <div class="oqg-wallets" data-oqg="wallets"></div>
-    <p class="oqg-note">Ensaio local no navegador: saldos fictícios, sem chamadas externas. O histórico será limpo ao sair ou recarregar.</p>
+    <p class="oqg-note">Ensaio persistente no Supabase. Saldos fictícios, sem chamadas pagas; modelo, reservas e histórico são preservados ao recarregar.</p>
   </div>
   <div class="oqg-columns">
     <div class="oqg-card oqg-selection">
@@ -79,7 +95,7 @@ const template=`
     </div>
     <div class="oqg-card oqg-execution">
       <div class="oqg-card-title"><h3>Ensaio de execução</h3><span class="oqg-chip">OFFLINE</span></div>
-      <p>Valida um plano fictício no navegador, sem enviar dados a nenhum provedor.</p>
+      <p>Registra um cenário fictício no livro de ensaio, sem enviar dados a nenhum provedor de IA.</p>
       <label class="oqg-model">Cenário de resposta
         <select data-oqg="scenario" aria-label="Cenário de resposta">
           <option value="normal">Resposta válida</option>
@@ -89,9 +105,9 @@ const template=`
         </select>
       </label>
       <button type="button" data-oqg="run" class="oqg-btn oqg-primary" disabled>Executar ensaio</button>
-      <div class="oqg-stats"><div><span class="oqg-label">Chamadas Claude</span><b data-oqg="callsA">0</b></div><div><span class="oqg-label">Chamadas GPT</span><b data-oqg="callsO">0</b></div><div><span class="oqg-label">Reserva retida</span><b data-oqg="held">US$ 0,000000</b></div></div>
+      <div class="oqg-stats"><div><span class="oqg-label oqg-provider-label"><span class="oqg-provider-icon oqg-claude" aria-hidden="true">✳</span>Chamadas Claude</span><b data-oqg="callsA">0</b></div><div><span class="oqg-label oqg-provider-label"><span class="oqg-provider-icon oqg-gpt" aria-hidden="true">◎</span>Chamadas GPT</span><b data-oqg="callsO">0</b></div><div><span class="oqg-label">Reserva retida</span><b data-oqg="held">US$ 0,000000</b></div></div>
       <div class="oqg-feedback" role="status" aria-live="polite" data-oqg="feedback">Carregando simulação...</div>
-      <div class="oqg-actions oqg-tools"><button type="button" data-oqg="deplete" class="oqg-btn">Esgotar saldo ativo</button><button type="button" data-oqg="refresh" class="oqg-btn">Atualizar estado</button><button type="button" data-oqg="reset" class="oqg-btn">Reiniciar ensaio</button></div>
+      <div class="oqg-actions oqg-tools"><button type="button" data-oqg="deplete" class="oqg-btn">Esgotar saldo ativo</button><button type="button" data-oqg="refresh" class="oqg-btn">Atualizar estado</button><button type="button" data-oqg="reset" class="oqg-btn">Novo ensaio fictício</button></div>
     </div>
   </div>
   <div class="oqg-card oqg-history">
@@ -114,7 +130,7 @@ export function mountGatewaySelector(root,{load,send}) {
       const w=state.wallets[p];
       const card=node('div',undefined,'oqg-wallet'+(p===state.active?.provider?' oqg-wallet-active':''));
       const header=node('div',undefined,'oqg-wallet-top');
-      header.append(node('span',providerLabel(p)),node('span',walletState[w.state]??w.state,'oqg-wallet-state'));
+      header.append(providerNode(p),node('span',walletState[w.state]??w.state,'oqg-wallet-state'));
       const amount=node('b',money(w.availableMicros),'oqg-wallet-amount');
       const meta=node('small','Observado às '+time(w.observedAt)+' · '+(w.expiresAt?'Validade '+new Date(w.expiresAt).toLocaleDateString('pt-BR'):'Sem validade confirmada'));
       const usage=node('small','Uso '+money(w.spentMicros,6)+' · Reserva '+money(w.heldMicros,6));
@@ -127,9 +143,9 @@ export function mountGatewaySelector(root,{load,send}) {
   function catalog() {
     const prior=draftModel||state.policy?.model||state.active?.model||state.models[0]?.model;
     refs.model.replaceChildren(...['anthropic','openai'].map(p=>{
-      const group=document.createElement('optgroup');group.label=providerLabel(p);
+      const group=document.createElement('optgroup');group.label=glyph(p)+' '+providerLabel(p);
       for(const m of state.models.filter(m=>m.provider===p)){
-        const o=node('option',modelLabel(m)+' · reserva '+money(m.maxCostMicros,6));o.value=m.model;group.append(o);
+        const o=node('option',markedModel(m)+' · reserva '+money(m.maxCostMicros,6));o.value=m.model;group.append(o);
       }
       return group;
     }));
@@ -142,7 +158,7 @@ export function mountGatewaySelector(root,{load,send}) {
       const li=node('li'),bits=node('div'),timeEl=node('time',time(e.at));timeEl.dateTime=new Date(e.at).toISOString();
       const heading=node('b',auditNames[e.event]??e.event);
       const destination=e.to??(e.model?{model:e.model}:null);
-      const detail=[destination?modelLabel(destination):e.provider?providerLabel(e.provider):'',
+      const detail=[destination?markedModel(destination):e.provider?glyph(e.provider)+' '+providerLabel(e.provider):'',
         typeof e.simulatedMicros==='number'?money(e.simulatedMicros,6):
           typeof e.reserveMicros==='number'?money(e.reserveMicros,6):'',e.code?messages[e.code]??e.code:''].filter(Boolean).join(' · ');
       bits.append(heading);if(detail)bits.append(node('small',detail));
@@ -176,12 +192,12 @@ export function mountGatewaySelector(root,{load,send}) {
     const status=disconnected?'DESCONECTADO':state.uncertain?'BLOQUEADO':state.pending?'AGUARDANDO':state.inFlight?'EXECUTANDO':state.paused?'PAUSADO':state.active?'PRONTO':'SEM SELEÇÃO';
     text(refs.status,status);
     refs.status.className='oqg-chip '+(status==='PRONTO'?'oqg-safe':status==='BLOQUEADO'?'oqg-error':status==='AGUARDANDO'?'oqg-warn':'');
-    text(refs.active,modelLabel(state.active));
+    modelNode(refs.active,state.active);
     text(refs.provider,state.active?providerLabel(state.active.provider)+' · '+(state.policy?.mode==='manual'?'Modo manual':'Modo automático'):'Selecione um modo para começar.');
     const proposal=state.pending;refs.approval.hidden=!proposal;
     if(proposal){
       text(refs.reason,reasons[proposal.reason]??'Mudança de seleção');
-      text(refs.from,modelLabel(proposal.from));text(refs.to,modelLabel(proposal.to));
+      modelNode(refs.from,proposal.from);modelNode(refs.to,proposal.to);
       text(refs.proposalBalance,money(proposal.availableMicros,6));
       text(refs.proposalReserve,money(proposal.maxCostMicros,6));
       text(refs.expiry,time(proposal.expiresAt));
@@ -218,7 +234,8 @@ export function mountGatewaySelector(root,{load,send}) {
       const r=data.result;
       message=messages[r.code]??'Ensaio interrompido: '+r.code;
       if(action==='decide'&&r.ok){draftMode=state.policy?.mode??'auto';draftModel=state.policy?.model??state.active?.model??draftModel;}
-      if(r.ok&&r.provider&&r.model)message+=' '+modelLabel(r)+'.';
+      if(r.ok&&r.provider&&r.model)message+=' '+markedModel(r)+'.';
+      if(r.suggestion?.model)message+=' Alternativa: '+markedModel(r.suggestion)+'.';
       if(r.code==='STALE_SESSION')disconnected=true;
     }catch{
       // A response may have been lost after an action. Never repeat it.

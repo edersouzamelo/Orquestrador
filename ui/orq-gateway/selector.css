@@ -71,3 +71,16 @@
 #lab .oqg .oqg-model select{margin:0;width:100%;height:auto;min-height:44px}
 #lab .oqg .oqg-modes label{font:14px Arial,sans-serif}
 #lab .oqg .oqg-heading h2{font-size:clamp(30px,4vw,44px);line-height:1.05}
+
+/* Provider glyphs are visual identifiers, not claims of model availability. */
+.oqg-provider-label{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.oqg-provider-icon{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto;
+ width:25px;height:25px;line-height:1;border-radius:8px;font:700 17px/1 Arial,sans-serif;border:1px solid currentColor;margin-right:5px}
+.oqg-provider-label .oqg-provider-icon{margin:0}
+.oqg-claude{color:#f3a981;background:#38261f}.oqg-gpt{color:#63e6b7;background:#14382c}
+.oqg-current b,.oqg-route b{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.oqg-current b .oqg-provider-icon{width:33px;height:33px;font-size:22px}
+.oqg-stats .oqg-provider-icon{width:20px;height:20px;font-size:13px;border-radius:6px}
+.oqg-approval{animation:oqr-soft-enter 240ms cubic-bezier(.2,.7,.2,1) both}
+.oqg-btn,.oqg-modes label,.oqg-model select{transition:background-color .18s,border-color .18s,color .18s,opacity .18s}
+@media(prefers-reduced-motion:reduce){.oqg-approval{animation:none!important}.oqg-btn,.oqg-modes label,.oqg-model select{transition:none!important}}

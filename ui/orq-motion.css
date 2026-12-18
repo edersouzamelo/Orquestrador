@@ -1,0 +1,7 @@
+/* Subtle interaction motion, no layout reflow and reduced-motion respected. */
+@keyframes oqr-soft-enter{from{opacity:.45;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+button,select,input,a{transition:background-color .16s ease,border-color .16s ease,color .16s ease,opacity .16s ease}
+#modules button{transition:color .2s ease,border-color .2s ease}
+dialog[open]{animation:oqr-soft-enter .22s cubic-bezier(.2,.7,.2,1) both}
+details[open]>:not(summary){animation:oqr-soft-enter .22s cubic-bezier(.2,.7,.2,1) both}
+@media(prefers-reduced-motion:reduce){button,select,input,a,#modules button{transition:none!important}dialog[open],details[open]>:not(summary){animation:none!important}}
