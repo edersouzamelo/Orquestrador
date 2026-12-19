@@ -8,7 +8,7 @@ const {demoContext}=require('../dev/gateway-preview/fixture');
 const ctx=demoContext();
 const model='gpt-6-luna';
 const key='sk-fixture-not-a-secret';
-const env={ORQ_OPENAI_ENABLED:'yes',OPENAI_API_KEY:key};
+const env={ORQ_OPENAI_ENABLED:'yes',OPENAI_API_KEY:key,OPENAI_PROJECT_ID:'proj_fixture'};
 const reply=()=>({id:'resp_fixture',model,status:'completed',service_tier:'default',
   usage:{input_tokens:100,output_tokens:30,input_tokens_details:{cached_tokens:0}},
   output:[{type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:JSON.stringify({schema:'orqarq.plan.v1',objective:'synthetic'})}]}]});
@@ -49,7 +49,7 @@ test('single fixed endpoint, exact approved body, no tools, no store; receipt he
   assert.deepEqual(calls.map(c=>c[0]),['claim','send','receipt']);
   const [,url,o]=calls[1],claim=calls[0][1],body=JSON.parse(o.body);
   assert.equal(url,'https://api.openai.com/v1/responses');assert.equal(o.method,'POST');
-  assert.equal(o.headers.authorization,'Bearer '+key);assert.equal(o.redirect,'error');
+  assert.equal(o.headers.authorization,'Bearer '+key);assert.equal(o.headers['OpenAI-Project'],'proj_fixture');assert.equal(claim.credentialSha256,hash(key));assert.equal(o.redirect,'error');
   assert.equal(hash(o.body),claim.bodySha256);assert.deepEqual(body.tools,[]);assert.equal(body.store,false);assert.equal(body.stream,false);
   assert.equal(calls[2][1],claim);assert.equal(calls[2][2].providerRequestId,'req_fixture');assert.equal(calls[2][2].usage.inputTokens,100);
   assert.ok(!JSON.stringify(calls[2]).includes(key));assert.ok(!JSON.stringify(r).includes(key));

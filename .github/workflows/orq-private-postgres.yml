@@ -8,6 +8,7 @@ on:
       - 'server/private-pg/**'
       - 'server/openai/**'
       - 'test/openai-transport.test.js'
+      - 'test/paid-postgres.test.js'
       - 'lib/orq-gateway/**'
       - 'test/postgres/**'
       - 'test/private-postgres.test.js'
@@ -44,7 +45,7 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Test server-only transaction adapter
-        run: node --test test/private-postgres.test.js test/persistent-dispatcher.test.js test/civil-bootstrap.test.js test/openai-transport.test.js
+        run: node --test test/private-postgres.test.js test/persistent-dispatcher.test.js test/civil-bootstrap.test.js test/openai-transport.test.js test/paid-postgres.test.js
       - name: Test isolated PostgreSQL with real independent logins and sessions
         env:
           ORQ_CI_CONTAINER: ${{ job.services.postgres.id }}
@@ -108,3 +109,7 @@ jobs:
         env:
           ORQ_TLS_CI_CONTAINER: ${{ job.services.postgres.id }}
         run: node test/postgres/tls-driver-ci.cjs
+      - name: Test real TLS paid gate with mock provider
+        env:
+          ORQ_TLS_CI_CONTAINER: ${{ job.services.postgres.id }}
+        run: node test/postgres/paid-driver-ci.cjs

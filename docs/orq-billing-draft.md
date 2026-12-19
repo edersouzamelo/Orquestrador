@@ -280,3 +280,30 @@ recibo retido, separados do simulador. Só então permitir uma chamada paga
 expressamente autorizada, em implantação isolada, sem ferramenta de escrita.
 Não ativar produção, renovar automaticamente ou encadear uma segunda chamada.
 A resposta de teste é candidata, não autorização para código, commit ou PR.
+
+### Vínculo do transporte OpenAI ao livro privado | 19/12/2026
+
+Candidato de migração incremental `paid-gate-draft.sql`: role NOLOGIN
+de pagamento separada, escopo e atestado de aprovação exclusivamente
+administrativos, identificação de projeto OpenAI e SHA-256 da chave (não
+a chave). O banco reserva e reivindica o despacho de forma atômica,
+reaproveitando os limites existentes. O operador pago não pode ser usado
+pelo simulador, e a identidade paga não pode chamar finish_simulated.
+O recibo registra somente códigos de resultado, tokens e IDs do provedor,
+retém integralmente a reserva e pausa o operador. Não há liquidação de
+gasto fictício ou repetição automática. A autorização também é vinculada
+ao corpo, modelo, limites e requisição. Provisionamento futuro exige
+operador exclusivo, login restrito, scope e aprovação explícitos,
+verificação de preço/saldo e contagem, autorização de envio, chave
+exclusivamente de servidor e identidade de projeto conferida.
+
+`server/private-pg/paid.cjs` une driver TLS já homologado e adaptador
+OpenAI, usando role própria. Não há rota, segredo genuíno, login novo,
+saldo positivo nem implantação. Testes locais exercitam o contrato;
+CI descartável exercita TLS e PostgreSQL reais com credenciais sintéticas
+e fetch falso, incluindo isolamento das duas identidades, reserva,
+aprovação, projeto/chave, concorrência, recibo e retenção. Não alterar
+o Civil antes do resultado de CI e da revisão de ACLs do Postgres
+gerenciado; configurar/alterar a autorização e o escopo sob o lock do
+operador, sem despachos pendentes. A prova real com OpenAI continua
+condicionada a autorização humana.

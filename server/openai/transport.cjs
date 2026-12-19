@@ -4,7 +4,7 @@
 // A trusted server must supply a distinct real-paid ledger, explicit approval,
 // and verified token bound for the exact body. Never use the simulation ledger.
 // No default fetch, no implicit retries or fallback, no automatic settlement.
-const {prepareRequest,decodeResponse}=require('../../lib/orq-billing/provider-contract');
+const {prepareRequest,decodeResponse,hash}=require('../../lib/orq-billing/provider-contract');
 const {createSimulationClient,MAX_LIMITS}=require('../../lib/orq-planner/client');
 const {anchor}=require('../../lib/orq-planner/pilot');
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,19 +43,22 @@ function createOpenAITransport({env={},fetchImpl,paidLedger}={}){
     if(typeof fetchImpl!=='function'||!paidLedger||typeof paidLedger.claimPaid!=='function'||typeof paidLedger.recordProviderReceipt!=='function')return fail('PAID_LEDGER_REQUIRED');
     const key=env.OPENAI_API_KEY;
     if(typeof key!=='string'||!/^sk-[A-Za-z0-9_-]{8,512}$/.test(key))return fail('KEY_REQUIRED');
+    const projectId=env.OPENAI_PROJECT_ID;
+    if(typeof projectId!=='string'||!/^proj_[A-Za-z0-9_-]{3,180}$/.test(projectId))return fail('PROJECT_REQUIRED');
+    const credentialSha256=hash(key);
     const {operatorId,approvalId,requestId,model,bodySha256,inputBound}=options??{};
     if(![operatorId,approvalId,requestId].every(isId)||typeof bodySha256!=='string'||!HEX.test(bodySha256)||!positive(inputBound)||inputBound>MAX_LIMITS.inputTokens)return fail('INVALID_BINDING');
     let wire;
     try{wire=prepare(context,model);}catch{return fail('INVALID_CONTEXT_OR_ROUTE');}
     if(wire.bodySha256!==bodySha256)return fail('BODY_MISMATCH');
-    const binding=Object.freeze({operatorId,approvalId,requestId,provider:'openai',model,bodySha256,inputBound,outputBound:wire.maxOutputTokens});
+    const binding=Object.freeze({operatorId,approvalId,requestId,provider:'openai',model,bodySha256,inputBound,outputBound:wire.maxOutputTokens,projectId,credentialSha256});
     let lease;
     try{lease=await paidLedger.claimPaid(binding);}catch{return fail('CLAIM_UNCERTAIN','held-for-reconciliation');}
     if(!lease||lease.status!=='CLAIMED_PAID')return fail('APPROVAL_OR_RESERVATION_REQUIRED');
     if(Object.keys(binding).some(k=>lease[k]!==binding[k])||!positive(lease.reservedMicros)||!positive(lease.expiresAtMs)||lease.expiresAtMs<=Date.now())return fail('INVALID_PAID_CLAIM','held-for-reconciliation');
     let result,providerRequestId=null,providerResponseId=null;
     try{
-      const response=await fetchImpl(wire.endpoint,{method:'POST',headers:{...wire.headers,authorization:'Bearer '+key},
+      const response=await fetchImpl(wire.endpoint,{method:'POST',headers:{...wire.headers,authorization:'Bearer '+key,'OpenAI-Project':projectId},
         body:wire.body,redirect:'error',signal:AbortSignal.timeout(15000)});
       const requestHeader=response.headers?.get('x-request-id');
       if(typeof requestHeader==='string'&&/^req_[A-Za-z0-9_-]{1,180}$/.test(requestHeader))providerRequestId=requestHeader;
