@@ -159,3 +159,15 @@ produção. A suíte Node local passou 139/139. Observar o resultado do job
 antes de considerar homologados os testes PostgreSQL. Não aplicar a
 migração de roles em Supabase Civil nem conceder acesso de produção sem
 homologação e provisionamento separado. Sem custos de API ou novo projeto.
+
+### Resultado confirmado da prova CI
+
+[Execução GitHub Actions #1](https://github.com/edersouzamelo/Orquestrador/actions/runs/50434515482),
+commit `4fc1bf8ea509e5ee90da246b541ce96f3a921083`: conclusão success.
+16/16 testes Node direcionados e seis grupos PASS nos logs PostgreSQL:
+serialização do teto cumulativo com lock real, deduplicação concorrente,
+operadores distintos, claim exclusivo, ambas as simulações com chamadas
+SQL scoped e histórico persistido, escopo de acesso/revogação. A evidência
+é de um serviço PostgreSQL descartável, não de autorização ou implantação
+no Supabase Civil. O futuro pool real deverá repetir o protocolo de
+homologação com credencial mínima e TLS verificado antes da ativação.
