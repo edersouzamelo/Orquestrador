@@ -30,3 +30,26 @@ Referências oficiais consultadas em 18/12/2026:
 - Execução SQL sintética no PostgreSQL do Civil em transação única com rollback; esquema separado, inexistência conferida após rollback. Verifica negativa por orçamento nos cinco escopos, limite exato, autorização, hash, preço, referência vencida, revisão de saldos, duplicidade, reavaliação antes do despacho, liquidação e arredondamento, cancelamento, retenção e conciliação, permissões. Sem alteração persistente de produção ou consulta a valores reais.
 - Teste concorrente efetivo em sessões independentes ainda não realizado. O desenho usa FOR UPDATE e testes sequenciais de concorrência lógica. Realizar concorrência com banco descartável: criar dois pedidos sintéticos aprovados de mesmo operador, cada um igual ao teto de um pedido; na sessão A BEGIN e reservar mantendo a transação aberta; na sessão B BEGIN e tentar reservar o segundo; confirmar espera, COMMIT A, B deve receber BUDGET_EXCEEDED; ROLLBACK/COMMIT B conforme cenário. Repetir concorrência do mesmo requestId e dois operadores. Nunca executar essa prova com orçamento real ou no banco de produção.
 - Próximas condições para ativação: EDE-388 provar isolamento/identidades e segredos de servidor; EDE-384 confirmar organizações, saldos observados e versão/preços e aprovar modelo e teto; homologar concorrência, contador exato, alertas e limites de provedor, integração autenticada de aprovação, serviço server-only de transporte sem repetição e reconciliação com recibos. Usar separação e reserva antes do primeiro envio. EDE-389/EDE-386 seguem In Progress. Nenhuma despesa autorizada por este rascunho.
+
+### Offline integration: prepared wire contract (EDE-389)
+
+The default in-memory gateway now invokes both pure provider wire adapters before
+the existing local plan validator. The fixture reply uses each API's expected
+envelope; no credentials, network transport, real usage or live wallet values
+are involved. Synthetic usage and tariffs must not be used as real estimates.
+An unexpected provider reply leaves consumption unknown and holds execution.
+
+The private SQL draft adds `reserve_prepared` and `claim_prepared` checks
+for identical operator, approval, request ID, SHA-256 of the unsigned body,
+provider/model and token ceilings. The fixture test pins both synthetic body
+digests to the JS implementation. The trusted future service must compute the
+digest and exact input token count independently; callers must not be allowed
+to claim an arbitrary digest or token bound. Low-level functions and the new
+checked entry points remain inaccessible to anon/authenticated. No permissions
+for a production service have been granted.
+
+This is not an integrated persistent dispatcher: the JS gateway still uses its
+fictional in-memory ledger, and the SQL draft is tested separately in a rolled
+back transaction. Independent concurrent database sessions, actual provider
+model availability, authenticated approval, verified tariff/balance, scoped
+server identity and a real HTTP transport remain prerequisites for paid use.

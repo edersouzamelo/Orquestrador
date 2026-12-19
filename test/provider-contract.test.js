@@ -27,3 +27,24 @@ test('billing, throttling, permissions, timeouts classified conservatively witho
 test('malformed content nodes fail closed, no exceptions',()=>{const r=ores();r.output.push(null);assert.equal(decodeResponse(o,200,r).code,'UNEXPECTED_OUTPUT');const c=ares();c.content=[null];assert.equal(decodeResponse(a,200,c).code,'UNEXPECTED_OUTPUT');});
 test('hosted tools, premium speed or alternate geography held',()=>{const r=ores();r.tool_usage={web_search:{num_requests:1}};assert.equal(decodeResponse(o,200,r).code,'TARIFF_RECONCILIATION_REQUIRED');const c=ares();c.usage.speed='fast';assert.equal(decodeResponse(a,200,c).code,'TARIFF_RECONCILIATION_REQUIRED');const d=ares();d.usage.inference_geo='us';assert.equal(decodeResponse(a,200,d).code,'TARIFF_RECONCILIATION_REQUIRED');});
 test('missing Claude cache accounting is unknown, not assumed zero',()=>{const c=ares();delete c.usage.cache_read_input_tokens;assert.equal(decodeResponse(a,200,c).code,'USAGE_UNKNOWN');});
+
+const {simulateWireProvider,simulatedEnvelope,normalizeWireSimulation}=require('../lib/orq-billing/wire-simulation');
+test('both unsigned wire simulations produce the same deterministic plan and bounded synthetic usage',async()=>{
+  for(const p of [o,a]){
+    const r=await simulateWireProvider(request,{provider:p.provider,model:p.model,signal:new AbortController().signal});
+    assert.equal(r.kind,'success');assert.equal(JSON.parse(r.outputText).schema,'orqarq.plan.v1');
+    assert.ok(r.usage.outputTokens<=1600);assert.ok(r.usage.inputTokens>0);
+  }
+});
+test('wire adapter errors never invent verified consumption or alternate automatically',()=>{
+  for(const [p,status,e,kind] of [[o,429,{code:'insufficient_quota'},'insufficient-balance'],[a,402,{type:'billing_error'},'insufficient-balance'],[o,429,{},'rate-limited'],[a,503,{},'unavailable'],[o,401,{},'billing-uncertain']]){
+    assert.deepEqual(normalizeWireSimulation(p,status,{error:e}),{kind,outputText:null,usage:null});
+  }
+  const r=simulatedEnvelope(o,{kind:'success',outputText:plan,usage:{inputTokens:100,outputTokens:50}});
+  r.usage.input_tokens_details.cached_tokens=10;
+  assert.deepEqual(normalizeWireSimulation(o,200,r),{kind:'billing-uncertain',outputText:null,usage:null});
+});
+test('SQL synthetic fixtures are pinned to the actual unsigned provider bodies',()=>{
+  const sql=require('node:fs').readFileSync(require('node:path').join(__dirname,'sql/ledger-wire-test.sql'),'utf8');
+  for(const p of [o,a])assert.ok(sql.includes("'"+p.provider+"','"+p.model+"','"+p.bodySha256+"'"));
+});

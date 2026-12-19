@@ -213,10 +213,32 @@ test('private offline integration: frozen real context through both simulated pr
     async readDependencyStatus({issueId}){return issues.find(x=>x.id===issueId);},
     async readSource({path:file}){return fs.readFile(path.join(dir,file));}
   });
-  const {g,calls}=setup();approve(g);
+  const wallet=balanceMicros=>({balanceMicros,observedAt:START,expiresAt:START+86400000});
+  const g=createSimulationGateway({wallets:{anthropic:wallet(100000),openai:wallet(50000)},budgetMicros:200000,clock:()=>START});
+  approve(g);
   const a=await run(g,'real-a',context);assert.equal(a.ok,true,a.code);
   approve(g,manual('gpt-6-luna'));
   const b=await run(g,'real-b',context);assert.equal(b.ok,true,b.code);
-  assert.deepEqual(a.plan,b.plan);assert.deepEqual(calls,{anthropic:1,openai:1});
+  assert.deepEqual(a.plan,b.plan);assert.equal(a.provider,'anthropic');assert.equal(b.provider,'openai');assert.equal(a.cost.amount,0);assert.equal(b.cost.amount,0);assert.equal(g.view().budget.heldMicros,0);
   t.diagnostic('Both simulated providers validated the frozen context; real API cost USD 0.');
+});
+
+test('default wire adapters: auto selection, manual override, confirmation, no real expense',async()=>{
+  let t=START;
+  const wallet=balanceMicros=>({balanceMicros,observedAt:t,expiresAt:t+86400000});
+  const g=createSimulationGateway({wallets:{anthropic:wallet(100000),openai:wallet(50000)},budgetMicros:200000,clock:()=>t});
+  assert.equal((await run(g)).code,'PAUSED');
+  approve(g);
+  const a=await run(g,'a');assert.equal(a.ok,true,a.code);assert.equal(a.provider,'anthropic');assert.equal(a.cost.amount,0);
+  t++;
+  assert.equal(g.refreshWallet('openai',wallet(200000)).ok,true);
+  const r=await run(g,'b');assert.equal(r.code,'AWAITING_APPROVAL');assert.equal(r.proposal.to.provider,'openai');
+  assert.equal((await run(g,'b')).code,'AWAITING_APPROVAL');
+  assert.equal(g.decide(r.proposal.id,'approve','operator-simulation').code,'READY');
+  const b=await run(g,'b');assert.equal(b.ok,true,b.code);assert.equal(b.provider,'openai');
+  assert.equal(b.cost.amount,0);assert.deepEqual(a.plan,b.plan);
+  assert.equal(g.view().budget.heldMicros,0);
+  assert.equal(g.view().budget.spentMicros,a.financial.simulatedChargeMicros+b.financial.simulatedChargeMicros);
+  approve(g,manual('claude-sonnet-5-5'));
+  const c=await run(g,'c');assert.equal(c.ok,true,c.code);assert.equal(c.model,'claude-sonnet-5-5');assert.equal(c.cost.amount,0);
 });

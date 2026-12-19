@@ -241,4 +241,33 @@ begin
  -- Refresh never unblocks a paused operator or a blocked provider.
  return 'REFRESHED';
 end$$;
+-- Wire binding: the trusted future service supplies the digest of the exact
+-- unsigned body and its independently verified token bounds. These interfaces
+-- intentionally never receive body content or a credential. A future role must
+-- be restricted to these checked entry points, not the underlying primitives.
+create function orq_billing_draft.reserve_prepared(p_operator uuid,p_approval uuid,p_request uuid,p_hash text,p_provider text,p_model text,p_input_bound integer,p_output_bound integer)
+returns text language plpgsql security invoker set search_path='' as $$
+declare a orq_billing_draft.approval%rowtype; p orq_billing_draft.price%rowtype;
+begin
+ perform 1 from orq_billing_draft.operator where id=p_operator for update;
+ if not found then return 'NO_OPERATOR'; end if;
+ select * into a from orq_billing_draft.approval where id=p_approval and operator_id=p_operator for update;
+ if not found or a.request_id is distinct from p_request or a.body_sha256 is distinct from p_hash
+ or a.input_bound is distinct from p_input_bound or a.output_bound is distinct from p_output_bound then return 'PREPARED_REQUEST_MISMATCH'; end if;
+ select * into p from orq_billing_draft.price where id=a.price_id for share;
+ if not found or p.provider is distinct from p_provider or p.model is distinct from p_model then return 'PREPARED_REQUEST_MISMATCH'; end if;
+ return orq_billing_draft.reserve(p_operator,p_approval,p_hash);
+end$$;
+create function orq_billing_draft.claim_prepared(p_operator uuid,p_approval uuid,p_request uuid,p_hash text,p_provider text,p_model text,p_input_bound integer,p_output_bound integer)
+returns text language plpgsql security invoker set search_path='' as $$
+declare x orq_billing_draft.attempt%rowtype;
+begin
+ perform 1 from orq_billing_draft.operator where id=p_operator for update;
+ if not found then return 'NO_OPERATOR'; end if;
+ select * into x from orq_billing_draft.attempt where operator_id=p_operator and request_id=p_request for update;
+ if not found or x.approval_id is distinct from p_approval or x.body_sha256 is distinct from p_hash
+ or x.provider is distinct from p_provider or x.model is distinct from p_model
+ or x.input_bound is distinct from p_input_bound or x.output_bound is distinct from p_output_bound then return 'PREPARED_REQUEST_MISMATCH'; end if;
+ return orq_billing_draft.claim(p_operator,p_request,p_hash);
+end$$;
 revoke all on all functions in schema orq_billing_draft from public,anon,authenticated;
