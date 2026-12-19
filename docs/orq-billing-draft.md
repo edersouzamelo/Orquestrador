@@ -246,3 +246,37 @@ Vercel confirma o deploy `bf298d5` ativo; o conector retorna 404 e a tela de
 criação para a branch de desenvolvimento oferece somente Preview. Não houve
 mudança de domínio, ambiente, credencial, branch main ou produção. A conexão
 real Vercel→Civil continua pendente.
+
+### Prova Vercel–Civil e preparação OpenAI | 19/12/2026
+
+A prova isolada anterior retornou `{"ok":true}` no servidor Vercel via
+pooler Civil, com TLS verificado, sessão de identidade restrita e negações
+de tabela, role proprietária e fora de escopo. [Implantação staged](https://vercel.com/edersouzamelo-4267s-projects/orquestrador/x7dHbuzfERKcHKRkekNZhbQZ13px),
+[commit de prova](https://github.com/edersouzamelo/Orquestrador/commit/cfcc13535c0975694133cdd9e70dd96882c2e30c).
+Login revogado, segredo temporário removido, operador pausado, tetos zero,
+vínculo desligado e zero carteiras/tentativas. A [reversão](https://github.com/edersouzamelo/Orquestrador/commit/1685756faa2010b9ac15a806f045462dcf7a528f)
+restaurou a árvore original de main, domínio ativo preservado. O conector
+Vercel ainda respondia 404; a prova pelo painel foi conclusiva para o DB.
+
+`server/openai/transport.cjs` prepara a conexão da Responses API usando
+o contexto já validado, requisição exata com digest, sem tools, sem
+persistência de resposta no provedor, timeout e tamanho de resposta
+limitado. Necessita flag explícita, chave server-side e implementação
+real de `claimPaid` e `recordProviderReceipt`. Não há integração
+automática com o livro simulado: ele não possui esses métodos. Não
+está importado por rota, worker ou interface; testes usam apenas fetch
+e livro fictícios. Não há fallback, retry ou liberação automática de
+reserva; qualquer resposta permanece retida para conciliação, inclusive
+a que contém plano candidato (ainda sujeito à validação semântica local
+e aprovação humana). Não gravar chave em repositório nem enviar ao browser.
+
+**Próximo ensaio mínimo:** selecionar OpenAI e contexto de teste; provisionar
+chave restrita de projeto apenas no servidor; conferir saldo e preço atuais;
+obter consentimento para envio do contexto e contagem de tokens pelo endpoint
+oficial, sem pressupor gratuidade da contagem; amarrar autorização de uso único
+ao digest, modelo, projeto/credencial, quantidade verificada e teto aprovado.
+Implementar e testar o gate real de reserva/claim exclusivo e o registro do
+recibo retido, separados do simulador. Só então permitir uma chamada paga
+expressamente autorizada, em implantação isolada, sem ferramenta de escrita.
+Não ativar produção, renovar automaticamente ou encadear uma segunda chamada.
+A resposta de teste é candidata, não autorização para código, commit ou PR.
