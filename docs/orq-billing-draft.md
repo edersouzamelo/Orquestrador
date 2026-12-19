@@ -124,3 +124,38 @@ flowchart TD
    bloqueio de acesso público. Não é ensaio de commits PostgreSQL em sessões
    independentes nem implantação do executor. O schema candidato não
    permanece no banco após o rollback.
+
+## Conexão privada e prova de sessões independentes | EDE-388 / EDE-389 / EDE-391
+
+Foi preparada uma segunda camada candidata `ledger-access-draft.sql`, separada
+do livro e da interface atual. Ela não cria senha nem login real. A função
+privada com privilégios é propriedade de uma role NOLOGIN, NOBYPASSRLS, com
+acesso apenas às operações necessárias. A role de trabalho não recebe
+USAGE no schema/tabelas do livro nem permissões de administração. Seis funções
+em schema privado verificam a identidade de conexão (`session_user`, OID e
+nome da role vinculada a um operador), vínculo ativo e atributos mínimos;
+políticas RLS limitam igualmente os dados acessíveis ao proprietário das
+funções. Aprovações, preços, carteiras e conciliação não são ações do worker.
+Nenhuma função é concedida a anon/authenticated. O login real e o segredo
+continuam pendentes, não devendo ser compartilhados com o navegador.
+
+`private-postgres.js` adapta o gateway para as seis funções privadas e
+implementa um contrato para pool dedicado no servidor, com parâmetros
+vinculados, BEGIN/COMMIT por ação, limites de espera e descarte da conexão
+em caso de confirmação incerta. Não faz retry, não aceita SQL arbitrário
+nem expõe diagnóstico do banco. O pool precisa ser instanciado com driver
+homologado, TLS com verificação e credencial específica; nenhum driver ou
+segredo real foi instalado/configurado.
+
+A prova `test/postgres/live-ci.cjs` foi preparada para um PostgreSQL 17.6
+descartável, somente no GitHub Actions para a branch de teste de repositório
+público, sem Supabase, provedores LLM, segredos ou dados reais. Ela usa
+logins reais sintéticos, sessões psql independentes e observa o lock no
+PostgreSQL antes de permitir o commit da concorrente. Inclui: teto
+cumulativo, duplicidade, isolamento entre operadores, reivindicação única,
+fluxo completo dos dois adaptadores, persistência de histórico, negativas e
+revogação do vínculo. O transporte psql é fixture de CI, não o driver de
+produção. A suíte Node local passou 139/139. Observar o resultado do job
+antes de considerar homologados os testes PostgreSQL. Não aplicar a
+migração de roles em Supabase Civil nem conceder acesso de produção sem
+homologação e provisionamento separado. Sem custos de API ou novo projeto.

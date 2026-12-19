@@ -1,0 +1,46 @@
+name: OrqArq isolated PostgreSQL
+on:
+  push:
+    branches: [ede-386-orq-p01-planner]
+    paths:
+      - '.github/workflows/orq-private-postgres.yml'
+      - 'lib/orq-billing/**'
+      - 'lib/orq-gateway/**'
+      - 'test/postgres/**'
+      - 'test/private-postgres.test.js'
+permissions:
+  contents: read
+concurrency:
+  group: orq-private-postgres-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  disposable-postgres:
+    if: github.repository == 'edersouzamelo/Orquestrador' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_USER: orq_ci_admin
+          POSTGRES_PASSWORD: orq-ci-admin-fixture
+          POSTGRES_DB: orqarq_ci
+        options: >-
+          --health-cmd "pg_isready -U orq_ci_admin -d orqarq_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test server-only transaction adapter
+        run: node --test test/private-postgres.test.js test/persistent-dispatcher.test.js
+      - name: Test isolated PostgreSQL with real independent logins and sessions
+        env:
+          ORQ_CI_CONTAINER: ${{ job.services.postgres.id }}
+        run: node test/postgres/live-ci.cjs
