@@ -53,3 +53,74 @@ fictional in-memory ledger, and the SQL draft is tested separately in a rolled
 back transaction. Independent concurrent database sessions, actual provider
 model availability, authenticated approval, verified tariff/balance, scoped
 server identity and a real HTTP transport remain prerequisites for paid use.
+
+## EDE-389 / EDE-391 | Persistência do despacho simulado
+
+O novo `lib/orq-gateway/persistent-dispatcher.js` recebe a rota previamente
+selecionada, contexto e identificadores da autorização. `describe` disponibiliza
+somente provedor, modelo, hash do corpo unsigned e limites sintéticos; o contexto
+é validado antes da reserva. A aprovação do banco precisa corresponder a esses
+dados exatos. Nenhum componente autoriza uma troca de modelo sozinho.
+
+`lib/orq-billing/postgres-ledger.js` é o adaptador server-side de consultas
+parametrizadas ao schema privado de rascunho. Seu contrato `committedQuery`
+exige uma consulta **autocommit independente e confirmada** por operação.
+Não passar cliente dentro de uma transação aberta, nem implementar retry
+automático. Um futuro serviço precisará do driver e identidade privados
+específicos; nenhum foi provisionado ou instalado nesta entrega.
+
+```mermaid
+flowchart TD
+ A[Seleção e aprovação da solicitação] --> B[Preparar e validar corpo unsigned]
+ B --> C[Reservar e confirmar gravação]
+ C --> D[Reivindicar despacho e confirmar gravação]
+ D --> E[Executar apenas fixture offline]
+ E --> F[Validar plano e uso sintético]
+ F --> G[Liquidar e gravar resultado]
+ C --> H[Sem confirmação: não executar de novo]
+ D --> H
+ G --> H
+ H --> I[Consultar tentativa persistida]
+ I --> J[Reserva expirada sem despacho: cancelar]
+ I --> K[Despacho abandonado: reter e pausar]
+ I --> L[Tentativa encerrada: não repetir]
+```
+
+- A autorização de despacho ocorre **somente** depois de confirmação de reserva
+  e claim em commits distintos. Erro de comunicação em qualquer fase retorna
+  `LEDGER_UNCERTAIN`, sem repetir, mudar de rota, liberar valor ou exibir plano.
+- A tentativa e seu histórico de transições passam a ser mantidos em tabelas
+  próprias. Liquidação simulada registra código e digest do plano, não texto
+  bruto. Com erro de validação, débito conhecido pode ser liquidado, mas a
+  operação é pausada. O histórico não é apagado na recuperação.
+- Uma reserva jamais reivindicada pode ser cancelada quando a autorização
+  expirar ou for revogada; uma tentativa reivindicada continua bloqueada,
+  mesmo se ninguém receber a resposta do banco. Após 60 segundos ela pode
+  passar para retida e pausar o operador. Nem a recuperação nem o relógio
+  liberam cobrança desconhecida. Conciliação explícita continua obrigatória.
+- O teto de tokens da fixture não é uma contagem real. O despacho não recebe
+  segredo, não implementa HTTP nem possui permissão de gastar.
+- A nova faixa de execução é candidata server-only. O seletor e simulador
+  de produção existentes permanecem intactos. A ligação ao endpoint
+  autenticado, a concessão de uma identidade mínima do banco, a persistência
+  de fila por issue/revisão, a resposta de plano completo e a homologação
+  concorrente em sessões PostgreSQL independentes permanecem pendentes.
+
+### Evidência de 18/12/2026
+
+1. 135/135 testes Node (incluindo snapshot privado local e isolamento). Casos
+   negativos incluem rejeição antes do claim, perda da confirmação de cada
+   etapa, cancelamento, duplicidade, dados alterados e nova instância.
+2. Interrupção real de três processos Node após o commit de cada ponto
+   (reserva, reivindicação, liquidação) usando SQLite persistente **somente
+   como dublê de teste**; o processo novo consultou a tentativa e não
+   reivindicou nem finalizou duplicatas. Isso não é teste de driver PostgreSQL.
+3. `test/sql/generate-dispatcher-roundtrip.js` gera, a partir das chamadas
+   reais do adaptador Node, provas SQL com valores sintéticos para ambas as
+   rotas escolhidas pela catraca; replay executado no PostgreSQL com os
+   testes existentes e `test/sql/ledger-recovery-test.sql`, numa única
+   transação revertida. Foram conferidos resultados, custo sintético,
+   sequência do histórico, duplicidade após nova instância, recuperação e
+   bloqueio de acesso público. Não é ensaio de commits PostgreSQL em sessões
+   independentes nem implantação do executor. O schema candidato não
+   permanece no banco após o rollback.

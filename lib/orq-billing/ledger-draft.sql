@@ -79,6 +79,7 @@ create table orq_billing_draft.attempt (
  state text not null check(state in ('reserved','dispatched','held','settled','cancelled')),
  created_at timestamptz not null, dispatched_at timestamptz, settled_at timestamptz,
  evidence text,
+ outcome_code text, plan_sha256 text check(plan_sha256 is null or plan_sha256 ~ '^[0-9a-f]{64}$'),
  check((state='settled' and actual is not null and settled_at is not null) or (state<>'settled' and actual is null)),
  primary key(operator_id,request_id)
 );
@@ -90,6 +91,32 @@ alter table orq_billing_draft.wallet enable row level security;
 alter table orq_billing_draft.approval enable row level security;
 alter table orq_billing_draft.attempt enable row level security;
 revoke all on all tables in schema orq_billing_draft from public,anon,authenticated;
+-- Immutable-by-service history, separate from the current attempt state.
+-- No source, raw plan, body, credentials, or caller-controlled messages.
+create table orq_billing_draft.attempt_event (
+ id bigint generated always as identity primary key,
+ operator_id uuid not null, request_id uuid not null,
+ state text not null check(state in ('reserved','dispatched','held','settled','cancelled')),
+ observed_at timestamptz not null default clock_timestamp(),
+ foreign key(operator_id,request_id) references orq_billing_draft.attempt(operator_id,request_id)
+);
+create index on orq_billing_draft.attempt_event(operator_id,request_id,id);
+alter table orq_billing_draft.attempt_event enable row level security;
+revoke all on orq_billing_draft.attempt_event from public,anon,authenticated;
+revoke all on sequence orq_billing_draft.attempt_event_id_seq from public,anon,authenticated;
+create function orq_billing_draft.log_attempt_state()
+returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+ if tg_op='INSERT' then
+  insert into orq_billing_draft.attempt_event(operator_id,request_id,state) values(new.operator_id,new.request_id,new.state);
+ elsif new.state is distinct from old.state then
+  insert into orq_billing_draft.attempt_event(operator_id,request_id,state) values(new.operator_id,new.request_id,new.state);
+ end if;
+ return new;
+end$$;
+create trigger attempt_state_history after insert or update of state on orq_billing_draft.attempt
+for each row execute function orq_billing_draft.log_attempt_state();
+
 -- Integer upper rounding; numeric intermediates avoid overflow.
 create function orq_billing_draft.cost(i bigint,o bigint,ir bigint,orr bigint)
 returns bigint language sql immutable strict set search_path='' as $$
@@ -269,5 +296,68 @@ begin
  or x.provider is distinct from p_provider or x.model is distinct from p_model
  or x.input_bound is distinct from p_input_bound or x.output_bound is distinct from p_output_bound then return 'PREPARED_REQUEST_MISMATCH'; end if;
  return orq_billing_draft.claim(p_operator,p_request,p_hash);
+end$$;
+-- Offline fixture only: settle and record the plan validation outcome
+-- atomically. No raw plan text. A trusted service must verify any paid receipt
+-- independently; this function is not a paid settlement endpoint.
+create function orq_billing_draft.finish_simulated(p_operator uuid,p_approval uuid,p_request uuid,p_hash text,p_input bigint,p_output bigint,p_verified boolean,p_code text,p_plan_hash text)
+returns text language plpgsql security invoker set search_path='' as $$
+declare x orq_billing_draft.attempt%rowtype; v text;
+begin
+ perform 1 from orq_billing_draft.operator where id=p_operator for update;
+ if not found then return 'NO_OPERATOR'; end if;
+ select * into x from orq_billing_draft.attempt where operator_id=p_operator and request_id=p_request for update;
+ if not found or x.approval_id is distinct from p_approval or x.body_sha256 is distinct from p_hash or x.state<>'dispatched' then return 'NO_SETTLEMENT'; end if;
+ if p_code is null or p_code !~ '^[A-Z_]{2,64}$'
+ or (p_code='OK' and (p_plan_hash is null or p_plan_hash !~ '^[0-9a-f]{64}$'))
+ or (p_code<>'OK' and p_plan_hash is not null) then return 'INVALID_FINISH'; end if;
+ v:=orq_billing_draft.settle(p_operator,p_request,p_input,p_output,p_verified);
+ if v not in ('SETTLED','HELD') then return v; end if;
+ update orq_billing_draft.attempt set outcome_code=p_code,
+  plan_sha256=case when v='SETTLED' and p_code='OK' then p_plan_hash else null end
+ where operator_id=p_operator and request_id=p_request;
+ if v='HELD' or p_code<>'OK' then update orq_billing_draft.operator set paused=true where id=p_operator; end if;
+ return v;
+end$$;
+-- Read-only recovery inspection. Do not expose body, plan, pricing record,
+-- approval identity or source material; never use this as authorization.
+create function orq_billing_draft.inspect_attempt(p_operator uuid,p_request uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object('requestId',x.request_id,'state',x.state,
+ 'provider',x.provider,'model',x.model,'reservedMicros',x.reserved,
+ 'actualMicros',x.actual,'outcomeCode',x.outcome_code,'planSha256',x.plan_sha256,
+ 'createdAt',x.created_at,'dispatchedAt',x.dispatched_at,'settledAt',x.settled_at,
+ 'paused',s.paused,'history',(select coalesce(jsonb_agg(jsonb_build_object('state',e.state,'at',e.observed_at) order by e.id),'[]'::jsonb)
+ from orq_billing_draft.attempt_event e where e.operator_id=x.operator_id and e.request_id=x.request_id))
+ from orq_billing_draft.attempt x join orq_billing_draft.operator s on s.id=x.operator_id
+ where x.operator_id=p_operator and x.request_id=p_request
+$$;
+-- Restart recovery. A claimed request can NEVER be retried or released based
+-- on age. Wait 60s (well beyond pilot client's 15s maximum), then hold and
+-- pause. A reserved-only attempt can be cancelled after approval expires,
+-- under the same operator lock that Claim uses. History survives both.
+create function orq_billing_draft.recover_abandoned(p_operator uuid,p_request uuid)
+returns text language plpgsql security invoker set search_path='' as $$
+declare x orq_billing_draft.attempt%rowtype; a orq_billing_draft.approval%rowtype; t timestamptz;
+begin
+ perform 1 from orq_billing_draft.operator where id=p_operator for update;
+ if not found then return 'NO_OPERATOR'; end if;
+ t:=clock_timestamp();
+ select * into x from orq_billing_draft.attempt where operator_id=p_operator and request_id=p_request for update;
+ if not found then return 'NO_ATTEMPT'; end if;
+ if x.state in ('settled','cancelled') then return 'ALREADY_TERMINAL'; end if;
+ if x.state='held' then return 'RECONCILIATION_REQUIRED'; end if;
+ if x.state='reserved' then
+  select * into a from orq_billing_draft.approval where id=x.approval_id for update;
+  if not found or a.expires_at<=t or a.revoked then
+   update orq_billing_draft.attempt set state='cancelled',evidence='APPROVAL_EXPIRED_BEFORE_DISPATCH' where operator_id=p_operator and request_id=p_request;
+   return 'CANCELLED_EXPIRED';
+  end if;
+  return 'RESERVATION_ACTIVE';
+ end if;
+ if x.dispatched_at is null or x.dispatched_at>t-interval '60 seconds' then return 'DISPATCH_ACTIVE'; end if;
+ update orq_billing_draft.attempt set state='held',evidence='ABANDONED_DISPATCH',outcome_code='INTERRUPTED' where operator_id=p_operator and request_id=p_request;
+ update orq_billing_draft.operator set paused=true where id=p_operator;
+ return 'HELD_ABANDONED';
 end$$;
 revoke all on all functions in schema orq_billing_draft from public,anon,authenticated;
