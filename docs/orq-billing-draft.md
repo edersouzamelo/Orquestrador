@@ -171,3 +171,44 @@ SQL scoped e histórico persistido, escopo de acesso/revogação. A evidência
 é de um serviço PostgreSQL descartável, não de autorização ou implantação
 no Supabase Civil. O futuro pool real deverá repetir o protocolo de
 homologação com credencial mínima e TLS verificado antes da ativação.
+
+### Instalação aditiva desativada no Civil | 19/12/2026
+
+Migração `orq_pilot_private_ledger_disabled` aplicada e confirmada no histórico
+Supabase (versão `20261219043345`). O livro privado e o vínculo do worker
+estão instalados permanentemente, isolados do painel de demonstração e do
+Financeiro comercial. O gerador `node lib/orq-billing/generate-civil-migration.js`
+produz a migração (a execução acrescentou limites locais de 3 s para lock
+ e 20 s para statement). O ensaio gerenciado passou em transação revertida
+antes da instalação. O administrador gerenciado não é superusuário: após
+a transferência de propriedade de funções, é necessário aplicar ACLs na
+identidade proprietária via SET ROLE e revogar depois a opção SET. A
+primeira tentativa de ensaio falhou na asserção de ACL e foi revertida;
+a correção foi testada antes da instalação efetiva.
+
+Verificação por catálogo e consultas exclusivas aos objetos novos:
+7 tabelas com RLS; 6 funções autorizadas ao worker; zero concessões de
+execução a PUBLIC, anon, authenticated e service_role; nenhum acesso à
+aplicação existente autorizado ao worker; proprietário das funções sem
+tabelas próprias; grant de proprietário a postgres sem SET/INHERIT.
+Permanecem 12 relações do esquema orquestrador, sem alteração pelas migrações
+novas. Operador pausado, desativado, com cinco tetos zero; vínculo desativado;
+role exclusiva NOLOGIN; 0 carteiras, preços, aprovações e tentativas.
+Não foi ativado login, criado segredo, instalado driver de produção,
+feito deploy ou chamada HTTP de LLM. Nenhum crédito consumido.
+
+`private-pool-config.js` prepara a configuração server-side de um pool
+injetado: usuário exclusivo, conexão direta ou Supavisor session pooler
+na porta 5432, nome correspondente ao projeto, TLS com CA e verificação
+obrigatória de hostname, máximo de duas conexões, espera limitada. Sem
+URL de conexão, senha, certificado ou host reais no código. Os testes
+verificam as negativas e a injeção do pool. Suíte local: 143/143.
+
+A integração Vercel retornou 404 para projeto e equipe verificados;
+o painel autenticado confirmou o projeto existente. Não criar uma
+credencial órfã nem fornecê-la ao frontend ou à prévia: falta instalar e
+homologar um driver real em ambiente servidor autorizado, conferir o host
+exato e a CA no Supabase, configurar segredo exclusivamente no servidor,
+ativar o login restrito para prova controlada e verificar sessão real e
+negativas antes de qualquer autorização do vínculo ou orçamento. O
+ponto de parada mantém a estrutura implantada sem acesso operacional.
