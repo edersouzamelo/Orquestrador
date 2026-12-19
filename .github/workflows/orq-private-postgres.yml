@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/orq-private-postgres.yml'
       - 'lib/orq-billing/**'
+      - 'server/private-pg/**'
       - 'lib/orq-gateway/**'
       - 'test/postgres/**'
       - 'test/private-postgres.test.js'
@@ -45,3 +46,60 @@ jobs:
         env:
           ORQ_CI_CONTAINER: ${{ job.services.postgres.id }}
         run: node test/postgres/live-ci.cjs
+  tls-driver:
+    if: github.repository == 'edersouzamelo/Orquestrador' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: orq-ci-tls-admin-fixture
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install locked driver without lifecycle scripts
+        run: npm --prefix server/private-pg ci --ignore-scripts --no-audit --no-fund
+      - name: Configure disposable TLS certificate and restricted test login
+        env:
+          CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          test "$(docker inspect --format '{{.Config.Image}}' "$CONTAINER")" = postgres:17.6
+          dir="$RUNNER_TEMP/orq-tls-fixture"
+          mkdir -m 700 "$dir"
+          host=db.abcdefghijklmnopqrst.supabase.co
+          alt=db.zyxwvutsrqponmlkjihg.supabase.co
+          printf '127.0.0.1 %s %s\n' "$host" "$alt" | sudo tee -a /etc/hosts >/dev/null
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$dir/key.pem" -out "$dir/ca.pem" -subj "/CN=$host" -addext "subjectAltName=DNS:$host" 2>/dev/null
+          docker cp "$dir/key.pem" "$CONTAINER:/tmp/orq-key.pem"
+          docker cp "$dir/ca.pem" "$CONTAINER:/tmp/orq-ca.pem"
+          docker exec -u root "$CONTAINER" sh -c 'chown postgres:postgres /tmp/orq-key.pem /tmp/orq-ca.pem; chmod 600 /tmp/orq-key.pem'
+          docker exec "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "alter system set ssl_cert_file='/tmp/orq-ca.pem';" -c "alter system set ssl_key_file='/tmp/orq-key.pem';" -c 'alter system set ssl=on;' -c 'select pg_reload_conf();'
+          for i in $(seq 1 15); do
+            if [ "$(docker exec "$CONTAINER" psql -U postgres -d postgres -qAtc 'show ssl')" = on ]; then break; fi
+            sleep 1
+          done
+          test "$(docker exec "$CONTAINER" psql -U postgres -d postgres -qAtc 'show ssl')" = on
+          docker exec "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'create role anon nologin; create role authenticated nologin; create role service_role nologin;'
+          node lib/orq-billing/generate-civil-migration.js | docker exec -i "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q
+          docker exec "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "alter role orq_billing_pilot login password 'orq-local-tls-fixture';"
+          printf 'ORQ_TLS_CI_CA=%s\n' "$dir/ca.pem" >> "$GITHUB_ENV"
+      - name: Validate actual pg transport, strict TLS and disabled scope
+        env:
+          ORQ_TLS_CI_CONTAINER: ${{ job.services.postgres.id }}
+        run: node test/postgres/tls-driver-ci.cjs
