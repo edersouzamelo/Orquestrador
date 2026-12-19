@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
+const {createProbeHandler}=require('../server/private-pg/vercel-probe.cjs');
+const token='synthetic_test_token_never_used_for_production_123456';
+const env={VERCEL_ENV:'production',ORQ_PRIVATE_PROBE_ENABLED:'yes',ORQ_PRIVATE_PROBE_TOKEN_SHA256:createHash('sha256').update(token).digest('hex')};
+const request={method:'POST',headers:{authorization:`Bearer ${token}`},body:{sql:'DO NOT EXECUTE'}};
+const fixture=async(e,r,out)=>{let calls=0;const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(body){this.body=body;}};await createProbeHandler({env:e,prove:async supplied=>{calls++;assert.equal(supplied,e);if(out instanceof Error)throw out;return out;}})(r,res);return {res,calls};};
+test('preview and development never contact the database even with a valid token',async()=>{for(const mode of ['preview','development',undefined]){const {res,calls}=await fixture({...env,VERCEL_ENV:mode},request);assert.equal(res.statusCode,404);assert.equal(calls,0);}});
+test('probe disabled by default and rejects invalid method or bearer token without connecting',async()=>{for(const [e,r] of [[{...env,ORQ_PRIVATE_PROBE_ENABLED:'no'},request],[env,{...request,method:'GET'}],[env,{...request,headers:{}}],[env,{...request,headers:{authorization:'Bearer '+'x'.repeat(50)}}],[{...env,ORQ_PRIVATE_PROBE_TOKEN_SHA256:undefined},request]]){const {res,calls}=await fixture(e,r);assert.equal(res.statusCode,404);assert.equal(calls,0);}});
+test('authorized production probe reports only boolean and no body details',async()=>{const {res,calls}=await fixture(env,request,{ok:true,tlsVerified:true,restrictedIdentity:true,restrictedTables:true,disabledOrOutOfScopeRequest:true,privateDiagnostic:'DO NOT DISCLOSE'});assert.equal(res.statusCode,200);assert.equal(res.body,'{"ok":true}');assert.equal(res.headers['Cache-Control'],'no-store');assert.equal(calls,1);});
+test('failure or incomplete proof remains closed and exposes no raw diagnostic',async()=>{for(const out of [{ok:true},{ok:false,stage:'CONNECT'},new Error('sensitive mock error')]){const {res,calls}=await fixture(env,request,out);assert.equal(res.statusCode,503);assert.equal(res.body,'{"ok":false}');assert.equal(calls,1);}});
