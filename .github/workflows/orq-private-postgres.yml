@@ -10,6 +10,7 @@ on:
       - 'test/postgres/**'
       - 'test/private-postgres.test.js'
       - 'test/civil-bootstrap.test.js'
+      - 'test/private-probe.test.js'
 permissions:
   contents: read
 concurrency:
@@ -74,6 +75,8 @@ jobs:
           package-manager-cache: false
       - name: Install locked driver without lifecycle scripts
         run: npm --prefix server/private-pg ci --ignore-scripts --no-audit --no-fund
+      - name: Test production-scope probe gate
+        run: node --test test/private-probe.test.js
       - name: Configure disposable TLS certificate and restricted test login
         env:
           CONTAINER: ${{ job.services.postgres.id }}

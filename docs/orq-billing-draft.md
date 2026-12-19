@@ -212,3 +212,37 @@ exato e a CA no Supabase, configurar segredo exclusivamente no servidor,
 ativar o login restrito para prova controlada e verificar sessão real e
 negativas antes de qualquer autorização do vínculo ou orçamento. O
 ponto de parada mantém a estrutura implantada sem acesso operacional.
+
+### Driver real e prova do transporte | 19/12/2026
+
+Driver `pg` 8.16.3 em `server/private-pg/`, lockfile versionado e install
+sem scripts. Auditoria npm: zero vulnerabilidades conhecidas no momento
+da consulta. [GitHub Actions](https://github.com/edersouzamelo/Orquestrador/actions/runs/50444995422),
+commit `9e60f8411eba948119d7bff73f4a6b00c2290713`, dois jobs aprovados. Em um
+PostgreSQL 17.6 descartável, o driver real estabeleceu TLS com certificado
+verificado; negou CA não confiável, hostname errado e senha inválida. O
+login restrito não acessou tabelas nem role proprietária; operação fora
+do vínculo foi negada. O adaptador parametrizado atuou no banco descartável,
+a revogação do vínculo teve efeito e a contagem de tentativas permaneceu zero.
+Isto não é uma conexão ao Supabase Civil nem à Vercel.
+
+`vercel-probe.cjs` oferece uma futura chamada fixa de prova, sem função
+HTTP publicada nesta branch: somente POST, runtime de produção, flag
+explícita, token de alta entropia em header validado por hash constante,
+sem SQL recebido, sem corpo interpretado, sem logs de segredos, somente
+resultado booleano. Preview/desenvolvimento, falta de autorização e
+resultado parcial falham fechados. Suíte local 147/147.
+
+**Plano para a prova operacional:** manter o site atual e preferir deploy
+staged de produção com domínio não atribuído (`--prod --skip-domain`)
+após restaurar a visibilidade do projeto pela integração Vercel, ou
+homologar release mínima sem alteração de UI. Antes do deploy, confirmar
+host oficial Supavisor e CA no dashboard Civil, provisionar segredo apenas
+no servidor, usar login exclusivo temporário com prazo de validade,
+verificar a identidade e negações e voltar a NOLOGIN/rotacionar o segredo
+se a prova falhar ou terminar. Não conceder senha Civil a Preview, GH Actions,
+frontend, nem habilitar o vínculo nem limites positivos de gasto. O painel
+Vercel confirma o deploy `bf298d5` ativo; o conector retorna 404 e a tela de
+criação para a branch de desenvolvimento oferece somente Preview. Não houve
+mudança de domínio, ambiente, credencial, branch main ou produção. A conexão
+real Vercel→Civil continua pendente.
